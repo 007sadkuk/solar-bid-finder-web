@@ -1,6 +1,6 @@
 {
  "source": "https://apis.data.go.kr/1613000/RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade",
- "run_at": "2026-11-28 10:59",
+ "run_at": "2026-11-29 09:40",
  "errors": [
   "27110 202611: 인증 오류: HTTP 에러"
  ],
