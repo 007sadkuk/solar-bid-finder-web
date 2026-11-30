@@ -687,5 +687,36 @@
   function area(P) { return P.reduce(function (s, p) { return s + p.area; }, 0); }
   function uniq(a) { var s = {}; return a.filter(function (x) { if (!x || s[x]) return false; s[x] = 1; return true; }); }
 
-  window.Screen = { run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
+
+  /* ── 사업부지 경계(필지 일부만 쓰는 경우): 경계 안 칸·필지 부분만 남긴 새 자료를 돌려줌 ── */
+  function siteView(D0, site) {
+    var PC = window.polygonClipping; if (!PC) throw new Error("경계 계산 모듈(polygon-clipping)을 불러오지 못했습니다");
+    var kx = D0.kx, ky = D0.ky, o = D0.B;
+    function ar(r) { var s = 0; for (var i = 0; i < r.length - 1; i++) s += (r[i][0] - o[0]) * kx * (r[i + 1][1] - o[1]) * ky - (r[i + 1][0] - o[0]) * kx * (r[i][1] - o[1]) * ky; return Math.abs(s) / 2; }
+    function cl(r) { var a = r[0], z = r[r.length - 1]; return a[0] === z[0] && a[1] === z[1] ? r : r.concat([a]); }
+    var S = site.map(function (r) { return [cl(r)]; }), sb = site.map(function (r) { return { r: cl(r), b: bbox(r) }; });
+    var map = {}, P2 = [];
+    D0.P.forEach(function (p, i) {
+      var g = 0, rs = [];
+      p.rings.forEach(function (x) { g += ar(x.r); });
+      var it = []; try { it = PC.intersection(p.rings.map(function (x) { return [cl(x.r)]; }), S); } catch (e) { it = []; }
+      var a2 = 0; it.forEach(function (poly) { poly.forEach(function (r, k) { var A = ar(r); a2 += k ? -A : A; if (!k) rs.push({ r: r, b: bbox(r) }); }); });
+      if (a2 < 1 || !rs.length) return;
+      var q = Object.assign({}, p); q.rings = rs; q.areaFull = p.area; q.area = p.area * a2 / (g || 1); q.sitePart = a2 < g * 0.995;
+      map[i] = P2.length; P2.push(q);
+    });
+    var cells = [];
+    D0.cells.forEach(function (c) { if (map[c.p] === undefined) return; var q = [o[0] + (c.ix + 0.5) * D0.dlon, o[1] + (c.iy + 0.5) * D0.dlat];
+      if (!sb.some(function (x) { return inB(q, x.b) && pip(q, x.r); })) return; var c2 = Object.assign({}, c); c2.p = map[c.p]; cells.push(c2); });
+    P2.forEach(function (p, i) { var n = cells.filter(function (c) { return c.p === i; }).length; p.n = n; p.cellA = n ? p.area / n : 0; });
+    // 경계 안에 칸이 하나도 없는 필지(아주 작은 조각)는 빼고 번호를 다시 맞춤
+    var re = {}, P3 = []; P2.forEach(function (p, i) { if (p.n > 0) { re[i] = P3.length; P3.push(p); } });
+    cells.forEach(function (c) { c.p = re[c.p]; }); P2 = P3;
+    var ix = {}; Object.keys(map).forEach(function (i) { if (re[map[i]] !== undefined) ix[i] = re[map[i]]; });
+    var D2 = Object.assign({}, D0); D2.P = P2;
+    if (Array.isArray(D0.roads)) D2.roads = D0.roads.map(function (r) { var t = (r.touch || []).filter(function (x) { return ix[x.i] !== undefined; }).map(function (x) { return Object.assign({}, x, { i: ix[x.i] }); }); return Object.assign({}, r, { touch: t }); }).filter(function (r) { return r.touch.length; });
+    if (D0.forestNb) { D2.forestNb = {}; Object.keys(D0.forestNb).forEach(function (i) { if (ix[i] !== undefined) D2.forestNb[ix[i]] = D0.forestNb[i]; }); } D2.cells = cells; D2.site = { rings: site.map(cl), fullArea: D0.P.reduce(function (s, p) { return s + p.area; }, 0), area: P2.reduce(function (s, p) { return s + p.area; }, 0), dropped: D0.P.length - P2.length };
+    return D2;
+  }
+  window.Screen = { siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
 })();
