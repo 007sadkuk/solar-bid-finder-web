@@ -559,8 +559,10 @@
     var why = {}, noA = 0, kx = D.kx, ky = D.ky, sh = D.shift || { dx: 0, dy: 0 };
     /* 하천·구거·도로·철도·제방 등: 지목이 그렇거나 하천구역·도로구역 등에 '포함'(필지 전체)이면 그 필지는 설치 불가. '저촉'(일부)은 경계 도면이 없어 빼지 않고 지도에 빗금으로 표시 */
     var infRe = ((R.groups || []).filter(function (g) { return g.k === "infra"; })[0] || {}).re, infP = {}, infPart = {};
+    /* 고속도로 유휴부지(법면·IC 부지 등) 임대 사업: 도로구역 안이 사업 전제이므로 도로구역 '포함'을 설치 불가로 보지 않음(도로관리청 임대·도로점용허가 전제) */
+    var RDL = !!(opt && opt.roadLease), rdlP = {};
     P.forEach(function (p, i) { if (/^(천|구|도|철|제|유)$/.test(p.jcode)) { infP[i] = "지목 " + p.jimok + "(설치 불가)"; return; }
-      if (infRe && Array.isArray(p.ned)) p.ned.forEach(function (x) { if (!infRe.test(x[0]) || /^(국가하천|지방\d?급?하천|소하천)$/.test(x[0])) return; /* 하천 이름(지방1급하천 등)은 하천과 관련 있다는 표시라 범위는 「하천구역」 포함·저촉으로 판단 */ if (x[1] === "1" && !infP[i]) infP[i] = x[0] + " 포함(필지 전체)"; else if (x[1] === "2") (infPart[i] = infPart[i] || []).push(x[0]); }); });
+      if (infRe && Array.isArray(p.ned)) p.ned.forEach(function (x) { if (!infRe.test(x[0]) || /^(국가하천|지방\d?급?하천|소하천)$/.test(x[0])) return; /* 하천 이름(지방1급하천 등)은 하천과 관련 있다는 표시라 범위는 「하천구역」 포함·저촉으로 판단 */ if (RDL && /^도로구역$/.test(x[0])) { rdlP[i] = 1; return; } if (x[1] === "1" && !infP[i]) infP[i] = x[0] + " 포함(필지 전체)"; else if (x[1] === "2") (infPart[i] = infPart[i] || []).push(x[0]); }); });
     D.infPart = infPart; var alsoL = {}; P.forEach(function (p, i) { if (infP[i] && legalI[i]) alsoL[legalI[i]] = (alsoL[legalI[i]] || []).concat([p.jibun]); });
     /* 소규모 환경영향평가 비대상(면적 기준)이면 환경청 협의가 없으므로 협의지침의 회피·신중 항목은 참고로만 보고 설치 가능 면적에서 빼지 않음(opt.seiaGate===false면 예전처럼 적용). 생태자연도 1등급은 보수적으로 계속 제외 */
     var GATE = opt && opt.seiaGate !== false && !urb && ratio < 1;
@@ -612,7 +614,7 @@
     if (mAll !== null && san.length) rows.push({ g: G3, id: "s7", t: "산지 평균경사도 15° 이하(태양광 산지일시사용, 산지관리법 시행령 별표3의2)", v: mRest !== null && mRest > 15 ? (carve.san ? "주의(가파른 구간 " + carve.san.toLocaleString() + "㎡ 빼면 가능)" : "회피") : mAll > 15 ? "주의(전체 평균 15° 초과)" : "해당없음", a: null,
       d: (carve.san ? "회피 구간을 뺀 산지 평균 약 " + mRest.toFixed(1) + "°로 15°를 넘어, 가장 가파른 칸부터 " + carve.san.toLocaleString() + "㎡를 빼서 나머지 평균을 약 " + (carve.sanM != null ? carve.sanM.toFixed(1) : "?") + "°로 맞췄습니다(빼는 구간은 사업부지·일시사용 신청 면적에서 제외). [실무] 이렇게 신청 면적을 줄여 평균경사도를 맞추는 방식은 허가청이 받아주는지 사전 확인 필요. " : "") + (mAll > 15 && !(mRest > 15) ? "필지 전체로 보면 15° 초과 — 가파른 구간을 빼고 계획해야 허가 기준 충족. " : "") + "산지 전체 평균 약 " + mAll.toFixed(1) + "°" + (mRest !== null && Math.abs(mRest - mAll) > 0.05 ? ", 회피 구간을 뺀 나머지 평균 약 " + mRest.toFixed(1) + "°" : "") + " (" + slopeSrc() + " 칸 평균 — 허가용 평균경사도 조사서와 산정 방식이 다를 수 있음)", b: "산지관리법 시행령 별표3의2", src: slopeSrc() });
     var total = Math.round(area(P)), ok = Math.max(0, Math.round(total - noA));
-    var cond = preCond.slice();
+    var cond = preCond.slice(); if (RDL && Object.keys(rdlP).length) cond.unshift("도로구역 안 사업(고속도로 유휴부지 임대) 전제로 계산: 도로구역은 설치 가능 면적에서 빼지 않았습니다(" + Object.keys(rdlP).map(function (i) { return P[i].jibun; }).join(", ") + "). 도로관리청(한국도로공사) 임대·도로점용허가(도로법 제61조) 조건 — 법면 안정·배수·도로 시설과의 이격·유지관리 — 을 도로공사에 확인");
     var slTake = P.map(function (p, i) { return Array.isArray(p.ned) && p.ned.some(function (x) { return /산사태취약/.test(x[0]) && x[1] !== "3"; }) ? p.jibun : null; }).filter(Boolean);
     if (slTake.length) cond.unshift("⚠ 산사태취약지역(산림보호법) 지정 필지: " + slTake.join(", ") + " — 토지이용계획에 지정됨. 개발행위·산지전용 제한이 클 수 있어 시·군 산림부서 확인 필수");
     if (!san.length && hzOK && h12all >= 1) {
