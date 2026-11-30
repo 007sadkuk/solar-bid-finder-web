@@ -501,7 +501,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   $("cutGo").onclick=function(){if(!map||!D)return;pickStop();cutPts=[];map.on("click",cutClick);map.doubleClickZoom.disable();map.getContainer().style.cursor="crosshair";cutUI()};
   $("cutUndo").onclick=function(){if(cutPts&&cutPts.length){cutPts.pop();cutTmpDraw()}};
   $("cutEnd").onclick=function(){if(!cutPts||cutPts.length<3){$("cutMsg").textContent="꼭짓점을 3개 이상 찍어 주세요";return}var sh=D.shift||{dx:0,dy:0},r=cutPts.map(function(p){return [p[1]-sh.dx,p[0]-sh.dy]});r.push(r[0]);if(cutMode==="site"){cutMode="";cutStop();applySite([r]);return}CUT.push(r);cutStop();redo();cutUI()};
-  function applySite(rs){try{if(rs&&rs.length){SITE=rs;D=Screen.siteView(D0,rs)}else{SITE=null;D=D0}}catch(e){alert(e.message);SITE=null;D=D0}CX=new Set();CINC=new Set();MOD.target=0;MOD.tkw=0;adjReset();if(map)map._fit=0;vegP=D.P.map(function(){return ""});redo();cutUI()}
+  function applySite(rs){try{if(rs&&rs.length){SITE=rs;D=Screen.siteView(D0,rs)}else{SITE=null;D=D0}}catch(e){alert(e.message);SITE=null;D=D0}CX=new Set();CINC=new Set();MOD.target=0;MOD.tkw=0;adjReset();if(map)map._fit=0;vegP=D.P.map(function(){return ""});try{vegUI()}catch(_){}redo();cutUI()}
   window._scrSetSite=function(rs){if(!D0)return "먼저 검토를 실행하세요";applySite(rs);return SITE?{area:Math.round(D.site.area),full:Math.round(D.site.fullArea),parcels:D.P.length}:null};
   $("siteGo").onclick=function(){if(!map||!D0)return;pickStop();cutMode="site";cutPts=[];map.on("click",cutClick);map.doubleClickZoom.disable();map.getContainer().style.cursor="crosshair";cutUI()};
   $("siteClr").onclick=function(){applySite(null)};
