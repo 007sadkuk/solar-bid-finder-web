@@ -53,6 +53,9 @@
     function v(xx, yy) { var t = TILES[Math.floor(xx / 256) + "/" + Math.floor(yy / 256)]; if (!t || !t.d) return NaN; return t.d[(yy & 255) * 256 + (xx & 255)]; }
     return v(x0, y0) * (1 - fx) * (1 - fy) + v(x0 + 1, y0) * fx * (1 - fy) + v(x0, y0 + 1) * (1 - fx) * fy + v(x0 + 1, y0 + 1) * fx * fy; }
 
+  /* Apps Script 중계는 가끔 응답 없이 멈춤 → 시간 제한을 둔 fetch(넘으면 실패로 처리하고 계속 진행) */
+  function tfetch(url, ms) { var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms);
+    return fetch(url, { signal: ac.signal }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e.name === "AbortError" ? new Error("시간 초과(" + Math.round(ms / 1000) + "초)") : e; }); }
   /* ── 생태자연도(국립생태원 WFS, Apps Script 중계) ── */
   function ecoFetch(bReal) {
     if (!CFG.endpoint) return Promise.resolve({ err: "생태자연도 중계 주소(site-config.js) 없음" });
@@ -159,7 +162,7 @@
         for (var ti = 0; ti < tk.length; ti++) { if (/(읍|면)$/.test(tk[ti]) || (/동$/.test(tk[ti]) && !emd && ti > 1)) emd = tk[ti]; else if (/리$/.test(tk[ti]) && emd) li = tk[ti]; }
         var mj = P[0].addr.match(/(산\s?)?(\d+(?:-\d+)?)$/); if (mj) jb = (mj[1] ? "산" : "") + mj[2];
         if (CFG.endpoint && emd) { var gq = new URLSearchParams({ action: "kepco", metro: P[0].pnu.slice(0, 2), city: P[0].pnu.slice(2, 5), emd: emd, li: li, jibun: jb });
-          var gj = await fetch(CFG.endpoint + "?" + gq.toString()).then(function (r) { return r.text(); }).then(function (t) { try { return JSON.parse(t); } catch (e) { return { error: "중계 미지원" }; } });
+          var gj = await tfetch(CFG.endpoint + "?" + gq.toString(), 8000).then(function (r) { return r.text(); }).then(function (t) { try { return JSON.parse(t); } catch (e) { return { error: "중계 미지원" }; } });
           if (gj && gj.rows) grid = { level: gj.level, rows: gj.rows, ts: new Date().toLocaleString("ko-KR"), src: "live" }; else grid = { err: (gj && gj.error) || "응답 없음" }; }
         if (!grid || grid.err) { var st = await fetch("kepcoq/" + P[0].pnu + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
           if (st && st.rows) grid = { level: st.level, rows: st.rows, ts: st.ts, src: "saved" }; }
@@ -182,7 +185,7 @@
         function lsGet(k) { try { var v = localStorage.getItem("bld:" + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
         function lsPut(k, v) { try { localStorage.setItem("bld:" + k, JSON.stringify(v)); } catch (e) {} }
         async function ask(list) { for (var bi = 0; bi < list.length; bi += 20) { var part = list.slice(bi, bi + 20);
-          var bj = await fetch(CFG.endpoint + "?action=bld&pnu=" + part.join(",")).then(function (r) { return r.json(); }).catch(function (e) { return { error: e.message }; });
+          var bj = await tfetch(CFG.endpoint + "?action=bld&pnu=" + part.join(","), 12000).then(function (r) { return r.json(); }).catch(function (e) { return { error: e.message }; });
           if (bj && bj.b) { any = true; part.forEach(function (k) { var v = bj.b[k], er = (bj.e || {})[k];
               if (er || !Array.isArray(v)) { if (!bb[k] || !bb[k].length) be[k] = er || "응답 없음"; return; }
               if (v.length || !bb[k]) bb[k] = v; if (v.length) { delete be[k]; lsPut(k, v); } }); }
