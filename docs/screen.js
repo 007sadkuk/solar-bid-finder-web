@@ -57,11 +57,22 @@
   function ecoFetch(bReal) {
     if (!CFG.endpoint) return Promise.resolve({ err: "생태자연도 중계 주소(site-config.js) 없음" });
     var a = tm5186(bReal[0], bReal[1]), c = tm5186(bReal[2], bReal[3]), bb = [Math.min(a[0], c[0]) - 5, Math.min(a[1], c[1]) - 5, Math.max(a[0], c[0]) + 5, Math.max(a[1], c[1]) + 5].map(function (v) { return v.toFixed(1); }).join(",");
-    var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 30000);
-    return fetch(CFG.endpoint + "?action=eco&bbox=" + bb, { signal: ac.signal }).then(function (r) { return r.json(); }).then(function (j) { clearTimeout(tm);
-      if (!j || !j.f) return { err: (j && j.error) || "응답 형식 이상" };
-      return { attrs: j.f.some(function (f) { return f.length > 2; }), f: j.f.map(function (f) { return { g: String(f[0]), v: f.length > 2 ? String(f[2] || "") : null, pn: f[3] || "", x: f[5] || null, rs: f[1].map(function (r) { return { r: r, b: bbox(r) }; }) }; }) };
-    }).catch(function (e) { clearTimeout(tm); return { err: e.name === "AbortError" ? "시간 초과(30초)" : e.message }; });
+    // 같은 범위는 이 브라우저에 30일 보관(생태자연도는 자주 안 바뀜)
+    var ck = "eco:" + bb, hit = null; try { hit = JSON.parse(localStorage.getItem(ck) || "null"); } catch (e) {}
+    function conv(j) { return { attrs: j.f.some(function (f) { return f.length > 2; }), f: j.f.map(function (f) { return { g: String(f[0]), v: f.length > 2 ? String(f[2] || "") : null, pn: f[3] || "", x: f[5] || null, rs: f[1].map(function (r) { return { r: r, b: bbox(r) }; }) }; }) }; }
+    if (hit && hit.t > Date.now() - 30 * 864e5 && hit.j && hit.j.f) return Promise.resolve(conv(hit.j));
+    // Apps Script 중계가 가끔 수십 초 멈춤 → 6초 안에 안 오면 같은 요청을 한 번 더 보내 먼저 온 답을 씀(최대 25초)
+    var ctrls = [], fin = false;
+    function one() { var ac = new AbortController(); ctrls.push(ac);
+      return fetch(CFG.endpoint + "?action=eco&bbox=" + bb + "&r=" + ctrls.length, { signal: ac.signal }).then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.f) throw new Error((j && j.error) || "응답 형식 이상"); return j; }); }
+    return new Promise(function (res) {
+      var errs = [], n = 0;
+      function go() { n++; one().then(function (j) { if (fin) return; fin = true; ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} }); clearTimeout(t2); clearTimeout(t3);
+          try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), j: j })); } catch (e) {} res(conv(j)); })
+        .catch(function (e) { if (fin) return; errs.push(e.name === "AbortError" ? "시간 초과" : e.message); if (errs.length >= 2 || (errs.length >= n && n >= 2)) { fin = true; clearTimeout(t2); clearTimeout(t3); res({ err: errs.join(" / ") }); } else if (n < 2) { clearTimeout(t2); go(); } }); }
+      go(); var t2 = setTimeout(function () { if (!fin && n < 2) go(); }, 6000);
+      var t3 = setTimeout(function () { if (fin) return; fin = true; ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} }); res({ err: "시간 초과(25초)" }); }, 25000);
+    });
   }
 
   /* ── 산림청 산사태정보시스템 격자(10m): 경사(Slope), 산사태위험등급(hazard2025) — EPSG:5181 ── */
