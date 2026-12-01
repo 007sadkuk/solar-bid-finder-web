@@ -56,6 +56,13 @@
   /* Apps Script 중계는 가끔 응답 없이 멈춤 → 시간 제한을 둔 fetch(넘으면 실패로 처리하고 계속 진행) */
   function tfetch(url, ms) { var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms);
     return fetch(url, { signal: ac.signal }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e.name === "AbortError" ? new Error("시간 초과(" + Math.round(ms / 1000) + "초)") : e; }); }
+  /* 중계가 멈추면 hedge ms마다 같은 요청을 다시 보내(최대 3번) 먼저 온 JSON을 씀. total ms 넘으면 실패 */
+  function hjson(url, hedge, total) { return new Promise(function (res, rej) { var acs = [], done = false, n = 0, errs = [];
+      function end(f, v) { if (done) return; done = true; clearInterval(iv); clearTimeout(to); acs.forEach(function (a) { try { a.abort(); } catch (e) {} }); f(v); }
+      function go() { if (done || n >= 3) return; n++; var ac = new AbortController(); acs.push(ac);
+        fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "_h=" + n, { signal: ac.signal }).then(function (r) { return r.json(); }).then(function (j) { end(res, j); })
+          .catch(function (e) { if (e.name === "AbortError") return; errs.push(e.message); if (errs.length >= n && n < 3) go(); else if (errs.length >= 3) end(rej, new Error(errs[0])); }); }
+      go(); var iv = setInterval(go, hedge), to = setTimeout(function () { end(rej, new Error("시간 초과(" + Math.round(total / 1000) + "초)")); }, total); }); }
   /* ── 생태자연도(국립생태원 WFS, Apps Script 중계) ── */
   function ecoFetch(bReal) {
     if (!CFG.endpoint) return Promise.resolve({ err: "생태자연도 중계 주소(site-config.js) 없음" });
@@ -185,7 +192,7 @@
         function lsGet(k) { try { var v = localStorage.getItem("bld:" + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
         function lsPut(k, v) { try { localStorage.setItem("bld:" + k, JSON.stringify(v)); } catch (e) {} }
         async function ask(list) { for (var bi = 0; bi < list.length; bi += 20) { var part = list.slice(bi, bi + 20);
-          var bj = await tfetch(CFG.endpoint + "?action=bld&pnu=" + part.join(","), 12000).then(function (r) { return r.json(); }).catch(function (e) { return { error: e.message }; });
+          var bj = await hjson(CFG.endpoint + "?action=bld&pnu=" + part.join(","), 4000, 25000).catch(function (e) { return { error: e.message }; });
           if (bj && bj.b) { any = true; part.forEach(function (k) { var v = bj.b[k], er = (bj.e || {})[k];
               if (er || !Array.isArray(v)) { if (!bb[k] || !bb[k].length) be[k] = er || "응답 없음"; return; }
               if (v.length || !bb[k]) bb[k] = v; if (v.length) { delete be[k]; lsPut(k, v); } }); }
