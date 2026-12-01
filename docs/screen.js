@@ -141,6 +141,51 @@
     var agP = allFeatures("LT_C_AGRIXUE101", B, 2).then(function (f) { return { f: f }; }).catch(function (e) { return { err: e.message }; });
     var bldP = allFeatures("LT_C_SPBD", pad(Breal, R.houses.far + 20), 3);
     var zr = await zoneP, ned = await nedP, eco = await ecoP, demErr = await demP, nb = await nbP, bld = await bldP, vtn = await vtnP;
+    // 한전 계통 여유용량: 오래 걸리는 Apps Script 중계라 다른 계산과 동시에 진행
+    var gridP = (async function () {
+      var grid = null;
+      try { var tk = P[0].addr.split(/\s+/), emd = "", li = "", jb = "";
+        for (var ti = 0; ti < tk.length; ti++) { if (/(읍|면)$/.test(tk[ti]) || (/동$/.test(tk[ti]) && !emd && ti > 1)) emd = tk[ti]; else if (/리$/.test(tk[ti]) && emd) li = tk[ti]; }
+        var mj = P[0].addr.match(/(산\s?)?(\d+(?:-\d+)?)$/); if (mj) jb = (mj[1] ? "산" : "") + mj[2];
+        if (CFG.endpoint && emd) { var gq = new URLSearchParams({ action: "kepco", metro: P[0].pnu.slice(0, 2), city: P[0].pnu.slice(2, 5), emd: emd, li: li, jibun: jb });
+          var gj = await fetch(CFG.endpoint + "?" + gq.toString()).then(function (r) { return r.text(); }).then(function (t) { try { return JSON.parse(t); } catch (e) { return { error: "중계 미지원" }; } });
+          if (gj && gj.rows) grid = { level: gj.level, rows: gj.rows, ts: new Date().toLocaleString("ko-KR"), src: "live" }; else grid = { err: (gj && gj.error) || "응답 없음" }; }
+        if (!grid || grid.err) { var st = await fetch("kepcoq/" + P[0].pnu + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+          if (st && st.rows) grid = { level: st.level, rows: st.rows, ts: st.ts, src: "saved" }; }
+      } catch (e) { grid = { err: e.message }; }
+  
+      return grid; })();
+    // 주변 건물 + 건축물대장 주용도: Apps Script 중계가 느려 격자 계산과 동시에 진행
+    var bldUseP = (async function () { var mine = {}; P.forEach(function (p) { mine[p.pnu] = 1; });
+      var realRings = []; P.forEach(function (p) { p.rings.forEach(function (o) { realRings.push(o.r.map(function (v) { return [v[0] + dx, v[1] + dy]; })); }); });
+      var houses = [];
+      bld.forEach(function (f) { var pr = f.properties || {}, sn = String(pr.bd_mgt_sn || "").slice(0, 19); var r0 = polys(f.geometry)[0]; if (!r0) return; var cx = 0, cy = 0; r0.forEach(function (v) { cx += v[0]; cy += v[1]; }); cx /= r0.length; cy /= r0.length;
+        if (mine[sn]) return; var inside = realRings.some(function (r) { return pip([cx, cy], r); }); if (inside) return;
+        var d = Infinity; r0.forEach(function (v) { realRings.forEach(function (r) { var dd = ringDist(v, r, kx, ky); if (dd < d) d = dd; }); });
+        if (d <= R.houses.far) houses.push({ d: Math.round(d), name: (pr.rd_nm || "") + " " + (pr.buld_no || "") + (pr.buld_nm ? " " + pr.buld_nm : ""), pnu: sn, c: [cy, cx] }); });
+      houses.sort(function (a, b) { return a.d - b.d; });
+      var bldUse = null;
+      if (CFG.endpoint && houses.length) { try {
+        // 건축물대장 조회: 20개씩, 빠진 것·빈 결과는 한 번 더. 받은 주용도는 이 브라우저에 저장해 같은 지번이면 같은 결과
+        var pl = uniqA(houses.map(function (h) { return h.pnu; })), bb = {}, be = {}, any = false, lastErr = "";
+        function lsGet(k) { try { var v = localStorage.getItem("bld:" + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+        function lsPut(k, v) { try { localStorage.setItem("bld:" + k, JSON.stringify(v)); } catch (e) {} }
+        async function ask(list) { for (var bi = 0; bi < list.length; bi += 20) { var part = list.slice(bi, bi + 20);
+          var bj = await fetch(CFG.endpoint + "?action=bld&pnu=" + part.join(",")).then(function (r) { return r.json(); }).catch(function (e) { return { error: e.message }; });
+          if (bj && bj.b) { any = true; part.forEach(function (k) { var v = bj.b[k], er = (bj.e || {})[k];
+              if (er || !Array.isArray(v)) { if (!bb[k] || !bb[k].length) be[k] = er || "응답 없음"; return; }
+              if (v.length || !bb[k]) bb[k] = v; if (v.length) { delete be[k]; lsPut(k, v); } }); }
+          else { lastErr = (bj && bj.error) || "응답 없음"; part.forEach(function (k) { if (!bb[k]) be[k] = lastErr; }); } } }
+        var need = pl.filter(function (k) { var c = lsGet(k); if (c && c.length) { bb[k] = c; return false; } return true; });
+        if (need.length) { await ask(need); var again = need.filter(function (k) { return be[k] || !bb[k] || !bb[k].length; });
+          if (again.length) { await new Promise(function (r) { setTimeout(r, 1200); }); await ask(again); } }
+        // 전부 빈 결과면 조회 자체가 막힌 것으로 보고 모두 '조회 실패'(주택으로 간주) 처리
+        var nonEmpty = pl.filter(function (k) { return bb[k] && bb[k].length; }).length;
+        if (pl.length >= 5 && !nonEmpty) pl.forEach(function (k) { be[k] = be[k] || "모두 빈 응답(조회 제한 가능성)"; });
+        Object.keys(be).forEach(function (k) { if (bb[k] && bb[k].length) delete be[k]; });
+        if (any) { bldUse = bb; bldUse._fail = be; houses.forEach(function (h) { h.use = bb[h.pnu] || null; h.fail = !!be[h.pnu]; }); } else bldUse = { _err: lastErr }; } catch (e) { bldUse = { _err: e.message }; } }
+  
+      return { houses: houses, bldUse: bldUse }; })();
 
     // 생태자연도 고시도면 식생 라벨(군락_식생보전등급)을 생태자연도 폴리곤에 붙임
     var vlab = { cov: false, n: 0 };
@@ -226,18 +271,7 @@
     P.forEach(function (p, i) { if (p.jcode !== "임") return; P.forEach(function (q, j) { if (i === j || forestNb[j]) return;
       var L = q.rings.reduce(function (s, o) { return s + shared(o.r, p.rings.map(function (x) { return x.r; })); }, 0); if (L >= 2) forestNb[j] = (forestNb[j] || 0) + 1; }); });
 
-    // 한전 계통 여유용량(Apps Script 중계 → 없으면 미리 받아둔 docs/kepcoq/<pnu>.json)
-    var grid = null;
-    try { var tk = P[0].addr.split(/\s+/), emd = "", li = "", jb = "";
-      for (var ti = 0; ti < tk.length; ti++) { if (/(읍|면)$/.test(tk[ti]) || (/동$/.test(tk[ti]) && !emd && ti > 1)) emd = tk[ti]; else if (/리$/.test(tk[ti]) && emd) li = tk[ti]; }
-      var mj = P[0].addr.match(/(산\s?)?(\d+(?:-\d+)?)$/); if (mj) jb = (mj[1] ? "산" : "") + mj[2];
-      if (CFG.endpoint && emd) { var gq = new URLSearchParams({ action: "kepco", metro: P[0].pnu.slice(0, 2), city: P[0].pnu.slice(2, 5), emd: emd, li: li, jibun: jb });
-        var gj = await fetch(CFG.endpoint + "?" + gq.toString()).then(function (r) { return r.text(); }).then(function (t) { try { return JSON.parse(t); } catch (e) { return { error: "중계 미지원" }; } });
-        if (gj && gj.rows) grid = { level: gj.level, rows: gj.rows, ts: new Date().toLocaleString("ko-KR"), src: "live" }; else grid = { err: (gj && gj.error) || "응답 없음" }; }
-      if (!grid || grid.err) { var st = await fetch("kepcoq/" + P[0].pnu + ".json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-        if (st && st.rows) grid = { level: st.level, rows: st.rows, ts: st.ts, src: "saved" }; }
-    } catch (e) { grid = { err: e.message }; }
-
+    var grid = await gridP;
     // 정맥(9정맥 종주코스 선형) — 실제 위치 기준 최단거리
     var ridge = null;
     try { var TT = 0.2, tl = [], rb = pad(Breal, 3000);
@@ -252,14 +286,8 @@
       ridge = { d: isFinite(best.d) ? Math.round(best.d) : null, n: best.n, tiles: tl.length };
     } catch (e) { ridge = { err: e.message }; }
 
-    // 주변 건물(도로명주소 건물) — 실제 위치 기준, 사업지 안 건물 제외
     var realRings = []; P.forEach(function (p) { p.rings.forEach(function (o) { realRings.push(o.r.map(function (v) { return [v[0] + dx, v[1] + dy]; })); }); });
     var houses = [];
-    bld.forEach(function (f) { var pr = f.properties || {}, sn = String(pr.bd_mgt_sn || "").slice(0, 19); var r0 = polys(f.geometry)[0]; if (!r0) return; var cx = 0, cy = 0; r0.forEach(function (v) { cx += v[0]; cy += v[1]; }); cx /= r0.length; cy /= r0.length;
-      if (mine[sn]) return; var inside = realRings.some(function (r) { return pip([cx, cy], r); }); if (inside) return;
-      var d = Infinity; r0.forEach(function (v) { realRings.forEach(function (r) { var dd = ringDist(v, r, kx, ky); if (dd < d) d = dd; }); });
-      if (d <= R.houses.far) houses.push({ d: Math.round(d), name: (pr.rd_nm || "") + " " + (pr.buld_no || "") + (pr.buld_nm ? " " + pr.buld_nm : ""), pnu: sn, c: [cy, cx] }); });
-    houses.sort(function (a, b) { return a.d - b.d; });
     // 실제 도로(수치지형도 도로중심선): 사업지 경계 10m 안 도로의 폭·종류 — 지적상 도로와 별개로 '현황도로' 확인
     var acc = { ok: false, list: [] };
     try { var rdc = await allFeatures("LT_L_N3A0020000", pad(Breal, 30), 2);
@@ -269,28 +297,7 @@
         if (d <= 10) acc.list.push({ d: Math.round(d * 10) / 10, w: +pr.rvwd || 0, k: pr.rddv || "", pv: pr.pvqt || "", nm: pr.rdnm || pr.name || "" }); });
       var seen = {}; acc.list.forEach(function (a) { a.e = Math.max(0, Math.round((a.d - a.w / 2) * 10) / 10); var k = a.k + "|" + a.w + "|" + a.nm; if (!seen[k] || a.e < seen[k].e) seen[k] = a; });
       acc.list = Object.keys(seen).map(function (k) { return seen[k]; }); acc.list.sort(function (a, b) { return b.w - a.w; }); acc.ok = true; } catch (e) { acc.err = e.message; }
-    // 건축물대장 주용도(Apps Script 중계, 건축HUB) — 실패해도 계속
-    var bldUse = null;
-    if (CFG.endpoint && houses.length) { try {
-      // 건축물대장 조회: 20개씩, 빠진 것·빈 결과는 한 번 더. 받은 주용도는 이 브라우저에 저장해 같은 지번이면 같은 결과
-      var pl = uniqA(houses.map(function (h) { return h.pnu; })), bb = {}, be = {}, any = false, lastErr = "";
-      function lsGet(k) { try { var v = localStorage.getItem("bld:" + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-      function lsPut(k, v) { try { localStorage.setItem("bld:" + k, JSON.stringify(v)); } catch (e) {} }
-      async function ask(list) { for (var bi = 0; bi < list.length; bi += 20) { var part = list.slice(bi, bi + 20);
-        var bj = await fetch(CFG.endpoint + "?action=bld&pnu=" + part.join(",")).then(function (r) { return r.json(); }).catch(function (e) { return { error: e.message }; });
-        if (bj && bj.b) { any = true; part.forEach(function (k) { var v = bj.b[k], er = (bj.e || {})[k];
-            if (er || !Array.isArray(v)) { if (!bb[k] || !bb[k].length) be[k] = er || "응답 없음"; return; }
-            if (v.length || !bb[k]) bb[k] = v; if (v.length) { delete be[k]; lsPut(k, v); } }); }
-        else { lastErr = (bj && bj.error) || "응답 없음"; part.forEach(function (k) { if (!bb[k]) be[k] = lastErr; }); } } }
-      var need = pl.filter(function (k) { var c = lsGet(k); if (c && c.length) { bb[k] = c; return false; } return true; });
-      if (need.length) { await ask(need); var again = need.filter(function (k) { return be[k] || !bb[k] || !bb[k].length; });
-        if (again.length) { await new Promise(function (r) { setTimeout(r, 1200); }); await ask(again); } }
-      // 전부 빈 결과면 조회 자체가 막힌 것으로 보고 모두 '조회 실패'(주택으로 간주) 처리
-      var nonEmpty = pl.filter(function (k) { return bb[k] && bb[k].length; }).length;
-      if (pl.length >= 5 && !nonEmpty) pl.forEach(function (k) { be[k] = be[k] || "모두 빈 응답(조회 제한 가능성)"; });
-      Object.keys(be).forEach(function (k) { if (bb[k] && bb[k].length) delete be[k]; });
-      if (any) { bldUse = bb; bldUse._fail = be; houses.forEach(function (h) { h.use = bb[h.pnu] || null; h.fail = !!be[h.pnu]; }); } else bldUse = { _err: lastErr }; } catch (e) { bldUse = { _err: e.message }; } }
-
+    var _hb = await bldUseP, bldUse = _hb.bldUse; houses = _hb.houses;
     prog("판정하고 있습니다", 95);
     return { at: new Date(), P: P, miss: miss, B: B, step: step, dlon: dlon, dlat: dlat, nx: nx, ny: ny, cells: cells, shift: SH, kx: kx, ky: ky,
       fsErr: fsErr, fsN: fsN, agriOK: !agR.err, sanji: sanji, kei: kei, acc: acc, grid: grid, vlab: vlab, vtn: vtn.err ? { err: vtn.err } : { ok: true, n: vtn.f.length, keys: vtn.f[0] ? Object.keys(vtn.f[0].o) : [] }, ridge: ridge, sgg: P[0].pnu.slice(0, 5), eco: eco.err ? { err: eco.err } : { ok: true, n: eco.f.length, attrs: eco.attrs, extra: eco.f.some(function (f) { return !!f.x; }) }, bldUse: bldUse, demErr: demErr, zones: zones, roads: roads, forestNb: forestNb, waterNb: waterNb, houses: houses };
