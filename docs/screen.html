@@ -207,7 +207,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function prog(t,p){$("pt").textContent=t;$("pg").hidden=false;$("pg").firstChild.style.width=p+"%";if(!T0||p<=5){T0=Date.now();clearInterval(TT);TT=setInterval(stepsDraw,1000)}PP=p;stepsDraw()}
   function stepsDone(){clearInterval(TT);T0=0;$("steps").hidden=true}
   function go(){var t=$("addr").value.trim();if(!t){$("m").textContent="지번을 입력하세요";return}$("m").textContent="";$("go").disabled=true;
-    if(!EMB)try{history.replaceState(null,"","?addr="+encodeURIComponent(t))}catch(e){}
+    if(!EMB)try{history.replaceState(null,"","?"+(DRAFT?"draft=1&":"")+(LITE?"lite=1&":"")+"addr="+encodeURIComponent(t))}catch(e){}
     Screen.run(t,prog).then(function(d){stepsDone();D0=d;D=d;SITE=null;cutMode="";RDL=false;MOD.target=0;MOD.tkw=0;adjReset();CINC=new Set();CUT=[];SCUT=null;CX=new Set();pickStop();cutStop();cutUI();try{window.PICK_SET&&PICK_SET(d.P)}catch(_){}veg2="";vegP=d.P.map(function(){return ""});$("res").hidden=false;if(map)map._fit=0;vegUI();redo();landLoad(t);$("pt").textContent=d.miss.length?"찾지 못한 지번: "+d.miss.join(", "):"";$("pg").hidden=true;
       if(!EMB)setTimeout(function(){$("res").scrollIntoView({behavior:"smooth"})},50)})
     .catch(function(e){stepsDone();$("m").textContent=e.message;$("pg").hidden=true;$("pt").textContent=""}).then(function(){$("go").disabled=false})}
