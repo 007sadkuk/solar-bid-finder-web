@@ -6,7 +6,6 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 body.lite #pickWrap,body.lite #biz,body.lite #mode,body.lite #rep2,body.lite details.more,body.lite .hdrlink,body.lite #vfield,body.lite #shiftNote,body.lite #vcard table.sumt,body.lite #vlay+p.sub{display:none!important}
-body.draft #tabs button[data-t],body.draft details.more,body.draft #cutBar,body.draft p:has(> #t3d),body.draft #elinks,body.draft .hdrlink,body.draft #vfield,body.draft #shiftNote{display:none!important}
 body.lite .boss .c{display:none}#steps{margin:8px 0 0;font-size:14px}#steps .hd{font-weight:700;margin-bottom:4px}#steps li{list-style:none;margin:3px 0}#steps li b{display:inline-block;width:1.4em}#steps li.on{color:var(--ink);font-weight:700}#steps li.ok b{color:var(--go)}#steps li.wait{color:#9aa}#vlite{display:none}body.lite #vlite{display:block;margin-top:12px}#vlite table{width:100%;border-collapse:collapse;font-size:14px}#vlite th,#vlite td{border-bottom:1px solid #e3e6ea;padding:7px 6px;text-align:left;vertical-align:top}#vlite th{background:#f4f6f8}#vlite td.a{white-space:nowrap;text-align:right}#vlite h3{font-size:15px;margin:14px 0 6px}
 :root{--pine:#1d3a2f;--ink:#16241e;--sub:#56685f;--field:#e9efe6;--sheet:#fbfcf9;--rule:#cfd9cc;--rule2:#e1e8de;--mark:#f3c623;--go:#226b46;--no:#b3261e;--warn:#b86e00;--q:#5b5f97}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6eee8;--sub:#a4b6ab;--field:#0b1712;--sheet:#13241c;--rule:#2b4136;--rule2:#203329;--go:#7fd1a3;--no:#f0a29a;--warn:#f3c26b;--q:#b7b9f0}}
@@ -96,7 +95,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 @media (max-width:720px){header{padding:24px 0 22px}header h1{font-size:24px}.card{padding:20px;border-radius:18px}.vbig{font-size:30px}}
 </style>
 </head><body>
-<header><div class="w"><p style="margin:0 0 4px;font-size:12.5px;letter-spacing:.12em;color:#9fb8a9;font-weight:700">KUMHO TECHNICS · INTERNAL</p><h1><a href="screen.html" title="처음 화면으로" style="color:inherit;text-decoration:none">태양광 입지검토 <span style="font-weight:500;color:#c7d6cc">×</span> 금호테크닉스</a></h1><p>지번 하나로 설치 가능 여부·면적·근거(협의지침·개발행위허가 기준)를 한 번에 검토합니다. 사내 전용<span class="hdrlink"> · <a href="find.html" style="color:#f3c623;font-weight:700">🔍 주변 후보지 찾기(실험)</a> · <a href="screen.html?draft=1" style="color:#f3c623;font-weight:700">⚡ 초안</a></span></p></div></header>
+<header><div class="w"><p style="margin:0 0 4px;font-size:12.5px;letter-spacing:.12em;color:#9fb8a9;font-weight:700">KUMHO TECHNICS · INTERNAL</p><h1><a href="screen.html" title="처음 화면으로" style="color:inherit;text-decoration:none">태양광 입지검토 <span style="font-weight:500;color:#c7d6cc">×</span> 금호테크닉스</a></h1><p>지번 하나로 설치 가능 여부·면적·근거(협의지침·개발행위허가 기준)를 한 번에 검토합니다. 사내 전용<span class="hdrlink"> · <a href="find.html" style="color:#f3c623;font-weight:700">🔍 주변 후보지 찾기(실험)</a></span></p></div></header>
 <main class="w">
   <form class="card noprint" id="gate" hidden><p class="sub">금호테크닉스 사내 전용입니다. 비밀번호를 입력하세요.</p><input id="gpw" type="password" inputmode="numeric" autocomplete="off"> <button class="btn">열기</button> <span class="msg" id="gmsg"></span></form>
 
@@ -114,7 +113,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   </form>
 
   <div id="res" hidden>
-    <div class="tabs noprint" id="tabs" role="group" aria-label="결과 보기"><button type="button" data-t="site" aria-pressed="true">입지 검토</button><button type="button" data-t="land" aria-pressed="false">땅의 가치</button><span class="sp"></span><button class="btn s" type="button" id="repBrief">📄 간단 보고서</button><button class="btn s" type="button" id="repMini" title="결론·핵심 수치·확인할 것 3개만 한 장에(인쇄·카톡 복사)">🗒 한 장 요약</button> <button class="btn s" type="button" id="repAll">보고서 한 번에 출력</button></div>
+    <div class="tabs noprint" id="tabs" role="group" aria-label="결과 보기"><button type="button" data-t="site" aria-pressed="true">입지 검토</button><button type="button" data-t="land" aria-pressed="false">땅의 가치</button><span class="sp"></span><button class="btn s" type="button" id="repBrief">📄 간단 보고서</button> <button class="btn s" type="button" id="repAll">보고서 한 번에 출력</button></div>
     <div id="tLand" hidden><iframe id="landF" title="땅의 가치 결과"></iframe></div>
     <div id="tSite">
     <section class="card verdict rep" id="vcard">
@@ -168,7 +167,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script src="ldet.js?v=20261119a"></script>
-<script src="screen.js?v=20261203g"></script>
+<script src="screen.js?v=20261203h"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -177,8 +176,6 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   var SEIAG=true; /* 소규모 환평 대상 여부는 면적 기준으로 자동 적용 */
   window.SCR_CARVE=true; /* 평균경사 기준 초과 시 가파른 칸 자동 제척 — 적용됐을 때만 조건 목록에 표시 */
   var BIZ="general";try{BIZ=localStorage.getItem("scr_biz")||"general"}catch(e){}
-  var DRAFT=/[?&]draft=1\b/.test(location.search);
-  if(DRAFT){document.body.classList.add("draft");document.title="태양광 입지 초안";try{var h1=document.querySelector("header h1 a");if(h1){h1.textContent="태양광 입지 초안";h1.href="screen.html?draft=1"}}catch(e){}}
   if(LITE){BIZ="village";document.body.classList.add("lite");try{var hl=document.querySelector("header h1 a");if(hl)hl.href="screen.html?lite=1"}catch(e){}}
   var R=window.SCREEN_RULES,D=null,J=null,veg2="",vegP=[],MODE="st",map=null,ov=null,lines=null;
   function $(i){return document.getElementById(i)}
@@ -208,7 +205,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function prog(t,p){$("pt").textContent=t;$("pg").hidden=false;$("pg").firstChild.style.width=p+"%";if(!T0||p<=5){T0=Date.now();clearInterval(TT);TT=setInterval(stepsDraw,1000)}PP=p;stepsDraw()}
   function stepsDone(){clearInterval(TT);T0=0;$("steps").hidden=true}
   function go(){var t=$("addr").value.trim();if(!t){$("m").textContent="지번을 입력하세요";return}$("m").textContent="";$("go").disabled=true;
-    if(!EMB)try{history.replaceState(null,"","?"+(DRAFT?"draft=1&":"")+(LITE?"lite=1&":"")+"addr="+encodeURIComponent(t))}catch(e){}
+    if(!EMB)try{history.replaceState(null,"","?addr="+encodeURIComponent(t))}catch(e){}
     Screen.run(t,prog).then(function(d){stepsDone();D0=d;D=d;SITE=null;cutMode="";RDL=false;MOD.target=0;MOD.tkw=0;adjReset();CINC=new Set();CUT=[];SCUT=null;CX=new Set();pickStop();cutStop();cutUI();try{window.PICK_SET&&PICK_SET(d.P)}catch(_){}veg2="";vegP=d.P.map(function(){return ""});$("res").hidden=false;if(map)map._fit=0;vegUI();redo();landLoad(t);$("pt").textContent=d.miss.length?"찾지 못한 지번: "+d.miss.join(", "):"";$("pg").hidden=true;
       try{histAdd(t,d)}catch(_){}
       if(!EMB)setTimeout(function(){$("res").scrollIntoView({behavior:"smooth"})},50)})
@@ -272,7 +269,6 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function note(r){var pp=J.rep.pp[r.id];if(pp&&pp.length&&/^회피|^신중/.test(r.v))return ppTxt(pp);
     if(r.id==="a"){var g=J.rep.ridge;return /^회피/.test(r.v)&&!/정맥/.test(r.v)?r.d.split(".")[0]:g&&g.d!=null?g.n+"과 약 "+g.d.toLocaleString()+"m 이격":"9정맥 3km 안 없음"}
     if(r.id==="g"){var m=r.d.match(/지수 약 ([\d.]+)/);return m?"지수 약 "+m[1]+" [추정] — 상세 설계 시 재검토":"토공 설계 필요"}
-    if((r.id==="s11"||r.id==="f3")&&/ — 조례 기준/.test(r.v))return r.v.split(" — ")[1]+(/^해당없음/.test(r.v)?" → 기준 미만":/근접/.test(r.v)?" → 기준 근접(측량 확인)":" → 기준 이상(측량 확인)");
     if(/^해당없음/.test(r.v))return "해당사항 없음";
     var s=r.d.split(/[.—]/)[0];return s.length>70?s.slice(0,70)+"…":s}
   function tbl(rs,head){var T=el("table");var h=el("tr");head.forEach(function(x,i){var th=el("th",i===2?"bi":null,x);h.appendChild(th)});T.appendChild(h);
@@ -298,9 +294,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       lb.appendChild(cb);lb.appendChild(document.createTextNode(g.h.textContent.trim()));lb.style.whiteSpace="nowrap";pan.appendChild(lb)});
     var all=el("button",null,"모두 켜기");all.type="button";all.className="btn s";all.style.padding="2px 10px";all.onclick=function(){SECH={};try{localStorage.removeItem("scr_sech")}catch(e){}report()};pan.appendChild(all);
     R2.insertBefore(pan,groups[0].h)}
-  function report(){_rep();if(DRAFT){draftRep();return}try{secTog()}catch(e){}}
-  /* 초안: 보고서는 「1. 사업의 개요」(면적·용도지역·평균경사도 등)와 결론만 남김 */
-  function draftRep(){var R2=$("rep2"),on=true;Array.prototype.forEach.call(R2.children,function(k){if(k.tagName==="H3"&&!/^1\./.test(k.textContent.trim()))on=false;if(!on&&!(k.classList&&k.classList.contains("concl")))k.style.display="none"})}
+  function report(){_rep();try{secTog()}catch(e){}}
   function _rep(){var R2=$("rep2");R2.innerHTML="";var P=D.P,S=J.sum,G="육상태양광 협의지침 — 입지 회피",G2="육상태양광 협의지침 — 신중 검토",G3="개발행위허가·인허가 사전 확인";
     R2.appendChild(el("h2",null,"태양광 발전사업 입지검토"));R2.appendChild(el("p","sub","육상태양광발전사업 환경성 평가 협의 지침 기준 · "+D.at.toLocaleDateString("ko-KR")+" 공공데이터 자동 검토"));
     R2.appendChild(el("h3",null,"1. 사업의 개요"));var kv=el("div","kv");
@@ -309,9 +303,6 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var zA={};D.cells.forEach(function(c){var k=c.z||"(용도지역 없음)";zA[k]=(zA[k]||0)+P[c.p].cellA});K("용도지역",Object.keys(zA).map(function(k){return k+" "+n(zA[k])}).join(", "));
     var s5=J.rows.filter(function(r){return r.id==="s5"})[0];K("다른 법령 지역·지구",s5&&!/^해당없음/.test(s5.v)?s5.d.replace(/\([^)]*\)/g,"").replace(/ · /g,", "):"해당 없음");
     if(S.slope&&S.slope.avg&&S.slope.avg.all!=null){var av=S.slope.avg,f1=function(v){return v==null?"-":"약 "+v.toFixed(1)+"°"};K("평균경사도",f1(av.all)+" (사업지 전체)"+(av.limA&&av.etcA?" · 임야 "+f1(av.lim)+" / 임야 외 "+f1(av.etc):"")+(av.use!=null&&Math.abs(av.use-av.all)>0.05?" · 최종 설치 구역 "+f1(av.use):"")+" — 산림청 10m 경사 격자 기준 참고값(허가 서류 값은 측량 산정)")}
-    (function(){var f1=function(v){return "약 "+v.toFixed(1)+"°"},sl=S.slope||{},O=S.ord,av=(sl.avg)||{};
-      K("산 경사",sl.mAll!=null?"산지 평균 "+f1(sl.mAll)+" (협의지침 기준 15° 이하) — "+(sl.mAll<=15?"충족":"초과"+(S.carve&&S.carve.san?", 가파른 "+n(S.carve.san)+" 빼면 맞음":"")):"산지 없음");
-      K("조례 경사 기준",O&&O.deg?esc(O.name||"시·군")+" 개발행위 "+O.deg+"° "+(/임야/.test(O.rule||"")?"(임야·임야 외 따로 산정) ":"")+"— "+(av.all!=null?"사업지 전체 "+f1(av.all)+(O.mean!=null&&Math.abs(O.mean-av.all)>=0.5?" / 설치 구역 "+f1(O.mean):"")+" → "+(O.ok?"충족":"초과(측량 확인)"):"평균 경사 자료 없음"):"이 시·군 조례 경사 기준은 도구 표에 없음 — 조례 원문 확인")})();
     if(S.slope&&S.slope.mAll!=null)K("산지 평균경사도","약 "+S.slope.mAll.toFixed(1)+"°"+(S.slope.mRest!=null&&Math.abs(S.slope.mRest-S.slope.mAll)>0.05?" (회피 구간 제외 시 약 "+S.slope.mRest.toFixed(1)+"°)":""));
     K("한전 계통",S.grid);R2.appendChild(kv);
     var T=el("table");var h=el("tr");["NO","행정구역","지번","지목","면적"].forEach(function(x){h.appendChild(el("th",null,x))});T.appendChild(h);
@@ -498,7 +489,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     try{localStorage.setItem("scr_laydoc",JSON.stringify(o))}catch(e){alert("배치도 데이터를 넘기지 못했습니다: "+e.message);return}
     window.open("layout.html?t="+Date.now(),"_blank")}
   /* 간단 보고서(A4 2쪽): 결론·개요·모듈 배치도·주요 검토·확인사항만 */
-  function briefDoc(pg){pg=typeof pg==="string"?pg:"brief.html";if(!D||!J){alert("먼저 지번을 검토해 주세요.");return}var S=J.sum,sh=D.shift||{dx:0,dy:0},UL=!!(window.LDET&&LDET.ok()),SP=modSpec();
+  function briefDoc(){if(!D||!J){alert("먼저 지번을 검토해 주세요.");return}var S=J.sum,sh=D.shift||{dx:0,dy:0},UL=!!(window.LDET&&LDET.ok()),SP=modSpec();
     var kv=[];var kvEl=document.querySelector("#rep2 .kv");if(kvEl){var ks=kvEl.children;for(var i=0;i+1<ks.length;i+=2)kv.push([ks[i].textContent,ks[i+1].textContent])}
     var cc=document.querySelector("#rep2 .concl");
     var keyRows=J.rows.map(function(r){return {id:r.id,g:r.g,t:r.t,v:r.v,d:String(r.d||"").slice(0,400),a:r.a}});
@@ -507,8 +498,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
         T:UL?LAY.T.map(function(t){return {x:+t.x.toFixed(2),y:+t.y.toFixed(2),c:t.c,l:t.l||0,f:t.fill?1:0}}):[]}:null,
       B:D.B,sh:sh,kx:D.kx,ky:D.ky,P:D.P.map(function(p){return {jibun:p.jibun,jimok:p.jimok,area:p.area,rings:p.rings.map(function(q){return q.r.map(function(v){return [v[0]+sh.dx,v[1]+sh.dy]})})}})};
     try{localStorage.setItem("scr_brief",JSON.stringify(o))}catch(e){alert("보고서 데이터를 넘기지 못했습니다: "+e.message);return}
-    window.open(pg+"?t="+Date.now(),"_blank")}
-  $("repBrief").onclick=briefDoc;$("repMini").onclick=function(){briefDoc("mini.html")};
+    window.open("brief.html?t="+Date.now(),"_blank")}
+  $("repBrief").onclick=briefDoc;
   function layAll(){LAY=layout();var S=J&&J.sum;LAY2=S&&S.cau>=1&&!MOD.cau?layout(true):null}
   function layDesc(){var SP=modSpec();return SP.m.name+"("+Math.round(SP.m.l*1000).toLocaleString()+"×"+Math.round(SP.m.w*1000).toLocaleString()+") 세로 "+MOD.rows+"단·모듈각 "+MOD.tilt+"°·음영각 "+MOD.shade+"°·열 피치 "+SP.pitch.toFixed(2)+"m(줄 사이 빈 공간 "+(Math.ceil(SP.gap*100)/100).toFixed(2)+"m)·모듈 간격 20mm·경계 "+MOD.set+"m 이격·테이블 "+MOD.tcol+"열 이하"}
   function layTxt(){var o=LAY;if(!o)return "";var cap=o.kwp.toLocaleString("ko-KR",{maximumFractionDigits:2})+"kWp";
