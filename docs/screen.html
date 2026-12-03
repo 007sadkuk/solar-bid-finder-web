@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 body.lite #pickWrap,body.lite #biz,body.lite #mode,body.lite #rep2,body.lite details.more,body.lite .hdrlink,body.lite #vfield,body.lite #shiftNote,body.lite #vcard table.sumt,body.lite #vlay+p.sub{display:none!important}
+body.draft #tabs button[data-t],body.draft details.more,body.draft #cutBar,body.draft p:has(> #t3d),body.draft #elinks,body.draft .hdrlink,body.draft #vfield,body.draft #shiftNote{display:none!important}
 body.lite .boss .c{display:none}#steps{margin:8px 0 0;font-size:14px}#steps .hd{font-weight:700;margin-bottom:4px}#steps li{list-style:none;margin:3px 0}#steps li b{display:inline-block;width:1.4em}#steps li.on{color:var(--ink);font-weight:700}#steps li.ok b{color:var(--go)}#steps li.wait{color:#9aa}#vlite{display:none}body.lite #vlite{display:block;margin-top:12px}#vlite table{width:100%;border-collapse:collapse;font-size:14px}#vlite th,#vlite td{border-bottom:1px solid #e3e6ea;padding:7px 6px;text-align:left;vertical-align:top}#vlite th{background:#f4f6f8}#vlite td.a{white-space:nowrap;text-align:right}#vlite h3{font-size:15px;margin:14px 0 6px}
 :root{--pine:#1d3a2f;--ink:#16241e;--sub:#56685f;--field:#e9efe6;--sheet:#fbfcf9;--rule:#cfd9cc;--rule2:#e1e8de;--mark:#f3c623;--go:#226b46;--no:#b3261e;--warn:#b86e00;--q:#5b5f97}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6eee8;--sub:#a4b6ab;--field:#0b1712;--sheet:#13241c;--rule:#2b4136;--rule2:#203329;--go:#7fd1a3;--no:#f0a29a;--warn:#f3c26b;--q:#b7b9f0}}
@@ -95,7 +96,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 @media (max-width:720px){header{padding:24px 0 22px}header h1{font-size:24px}.card{padding:20px;border-radius:18px}.vbig{font-size:30px}}
 </style>
 </head><body>
-<header><div class="w"><p style="margin:0 0 4px;font-size:12.5px;letter-spacing:.12em;color:#9fb8a9;font-weight:700">KUMHO TECHNICS · INTERNAL</p><h1><a href="screen.html" title="처음 화면으로" style="color:inherit;text-decoration:none">태양광 입지검토 <span style="font-weight:500;color:#c7d6cc">×</span> 금호테크닉스</a></h1><p>지번 하나로 설치 가능 여부·면적·근거(협의지침·개발행위허가 기준)를 한 번에 검토합니다. 사내 전용<span class="hdrlink"> · <a href="find.html" style="color:#f3c623;font-weight:700">🔍 주변 후보지 찾기(실험)</a> · <a href="simple.html" style="color:#f3c623;font-weight:700">⚡ 초안</a></span></p></div></header>
+<header><div class="w"><p style="margin:0 0 4px;font-size:12.5px;letter-spacing:.12em;color:#9fb8a9;font-weight:700">KUMHO TECHNICS · INTERNAL</p><h1><a href="screen.html" title="처음 화면으로" style="color:inherit;text-decoration:none">태양광 입지검토 <span style="font-weight:500;color:#c7d6cc">×</span> 금호테크닉스</a></h1><p>지번 하나로 설치 가능 여부·면적·근거(협의지침·개발행위허가 기준)를 한 번에 검토합니다. 사내 전용<span class="hdrlink"> · <a href="find.html" style="color:#f3c623;font-weight:700">🔍 주변 후보지 찾기(실험)</a> · <a href="screen.html?draft=1" style="color:#f3c623;font-weight:700">⚡ 초안</a></span></p></div></header>
 <main class="w">
   <form class="card noprint" id="gate" hidden><p class="sub">금호테크닉스 사내 전용입니다. 비밀번호를 입력하세요.</p><input id="gpw" type="password" inputmode="numeric" autocomplete="off"> <button class="btn">열기</button> <span class="msg" id="gmsg"></span></form>
 
@@ -175,6 +176,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   var SEIAG=true; /* 소규모 환평 대상 여부는 면적 기준으로 자동 적용 */
   window.SCR_CARVE=true; /* 평균경사 기준 초과 시 가파른 칸 자동 제척 — 적용됐을 때만 조건 목록에 표시 */
   var BIZ="general";try{BIZ=localStorage.getItem("scr_biz")||"general"}catch(e){}
+  var DRAFT=/[?&]draft=1\b/.test(location.search);
+  if(DRAFT){document.body.classList.add("draft");document.title="태양광 입지 초안";try{var h1=document.querySelector("header h1 a");if(h1){h1.textContent="태양광 입지 초안";h1.href="screen.html?draft=1"}}catch(e){}}
   if(LITE){BIZ="village";document.body.classList.add("lite");try{var hl=document.querySelector("header h1 a");if(hl)hl.href="screen.html?lite=1"}catch(e){}}
   var R=window.SCREEN_RULES,D=null,J=null,veg2="",vegP=[],MODE="st",map=null,ov=null,lines=null;
   function $(i){return document.getElementById(i)}
@@ -267,7 +270,9 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       lb.appendChild(cb);lb.appendChild(document.createTextNode(g.h.textContent.trim()));lb.style.whiteSpace="nowrap";pan.appendChild(lb)});
     var all=el("button",null,"모두 켜기");all.type="button";all.className="btn s";all.style.padding="2px 10px";all.onclick=function(){SECH={};try{localStorage.removeItem("scr_sech")}catch(e){}report()};pan.appendChild(all);
     R2.insertBefore(pan,groups[0].h)}
-  function report(){_rep();try{secTog()}catch(e){}}
+  function report(){_rep();if(DRAFT){draftRep();return}try{secTog()}catch(e){}}
+  /* 초안: 보고서는 「1. 사업의 개요」(면적·용도지역·평균경사도 등)와 결론만 남김 */
+  function draftRep(){var R2=$("rep2"),on=true;Array.prototype.forEach.call(R2.children,function(k){if(k.tagName==="H3"&&!/^1\./.test(k.textContent.trim()))on=false;if(!on&&!(k.classList&&k.classList.contains("concl")))k.style.display="none"})}
   function _rep(){var R2=$("rep2");R2.innerHTML="";var P=D.P,S=J.sum,G="육상태양광 협의지침 — 입지 회피",G2="육상태양광 협의지침 — 신중 검토",G3="개발행위허가·인허가 사전 확인";
     R2.appendChild(el("h2",null,"태양광 발전사업 입지검토"));R2.appendChild(el("p","sub","육상태양광발전사업 환경성 평가 협의 지침 기준 · "+D.at.toLocaleDateString("ko-KR")+" 공공데이터 자동 검토"));
     R2.appendChild(el("h3",null,"1. 사업의 개요"));var kv=el("div","kv");
