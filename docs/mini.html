@@ -37,13 +37,13 @@ ol{margin:0;padding-left:22px}ol li{margin:3px 0}
   function n(v,d){return (+v).toLocaleString("ko-KR",{maximumFractionDigits:d||0})}
   function kv(k){for(var i=0;i<o.kv.length;i++)if(o.kv[i][0].indexOf(k)===0)return o.kv[i][1];return ""}
   var VIL=o.biz==="village",pct=o.total?Math.round(o.ok/o.total*100):0;
-  var cls=o.ok<=0?"no":(o.cau>0||/확인|주의|일부/.test(o.verdict)?"mid":"ok");
+  var cls=o.ok<=0||pct<20||/불가|어려/.test(o.verdict)?"no":(o.cau>0||pct<60||/확인|주의|일부/.test(o.verdict)?"mid":"ok");
   // 용도지역: "생산관리지역 2,328㎡, 농림지역 3,621㎡" → 그대로, 길면 앞 2개
   var zone=kv("용도지역").split(/,\s+/).slice(0,2).join(", ");
   var sl=kv("평균경사도").replace(/\s*—.*$/,"");
   var seia=(o.rows.filter(function(r){return /소규모 환경영향평가 대상/.test(r.t)})[0]||{}).v||"-";
   var road=(o.rows.filter(function(r){return /^진입로/.test(r.t)})[0]||{}).v||"-";
-  var cap=o.lay&&o.lay.mods?n(o.lay.mods)+"장 · "+n(o.lay.kwp,1)+" kWp ("+esc(o.lay.name||"")+")":"-";
+  var cap=o.lay&&o.lay.mods>0?n(o.lay.mods)+"장 · "+n(o.lay.kwp,1)+" kWp ("+esc(o.lay.name||"")+")":(o.ok>0?"배치할 만한 넓이가 안 됨":"-");
   // 확인할 것: 불가·회피 > 대상 > 주의 순으로 최대 3개, 짧게
   var pri=function(v){v=String(v);return /불가|회피/.test(v)?0:/^대상/.test(v)?1:/주의|확인|신중/.test(v)?2:9};
   var items=o.rows.filter(function(r){return pri(r.v)<9&&!/^해당|^참고/.test(r.v)}).sort(function(a,b){return pri(a.v)-pri(b.v)}).slice(0,3)
