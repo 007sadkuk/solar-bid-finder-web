@@ -78,11 +78,11 @@ ul{margin:6px 0 0;padding-left:20px}
   $("go").onclick=async function(){var t=$("addr").value.trim();if(!t){$("msg").textContent="지번을 넣어 주세요.";return}
     $("go").disabled=true;$("msg").textContent="검토 중입니다(20초~1분)…";$("res").hidden=true;
     try{var D=await Screen.run(t,function(){});var J=Screen.judge(D,"",D.P.map(function(){return ""}),{biz:BIZ,seiaGate:true}),S=J.sum,T=S.total||1;
-      var sure=Math.max(0,(S.ok||0)-Math.min(S.cau||0,S.ok||0)),kw=Math.round(sure/15/10)*10,vd,cls;
+      var sure=Math.max(0,(S.ok||0)-Math.min(S.cau||0,S.ok||0)),kwL=Math.round(sure/9/10)*10,kwH=Math.round(sure/7.5/10)*10,kw=kwL,vd,cls;
       if(S.verdict==="불가"||sure<1650){vd="어려움";cls="r"}else if(S.verdict==="가능"){vd="가능";cls="g"}else{vd="일부 가능";cls="y"} /* 상세 입지검토와 같은 판정 */
       $("ttl").textContent=(D.P.length===1?D.P[0].addr:D.P[0].addr.replace(/\s(산\s?)?[\d-]+$/,"")+" "+D.P.map(function(p){return p.jibun}).join(", "))+" · "+py(T);
       $("vd").textContent="태양광 "+vd;$("vd").className="big "+cls;
-      $("one").innerHTML=vd==="어려움"?"놓을 수 있는 땅이 거의 없습니다.":"놓을 수 있는 땅 약 <b>"+py(sure)+"</b> (대략 "+kw.toLocaleString()+"kW)";
+      $("one").innerHTML=vd==="어려움"?"놓을 수 있는 땅이 거의 없습니다.":"놓을 수 있는 땅 약 <b>"+py(sure)+"</b> (대략 "+kwL.toLocaleString()+"~"+kwH.toLocaleString()+"kW, 배치 전 추정)";
       var why=S.why||[],tb=$("tb");tb.innerHTML="";
       /* 이유: 큰 것부터 쉬운 말로 */
       var MSG=[[/^생태자연도 1등급/,"환경부가 가장 보전 가치가 높다고 지정한 땅(생태자연도 1등급)이라 개발이 안 됩니다."],[/^국토환경성평가 1등급/,"국토환경성평가 1등급이라 환경청이 개발을 피하라고 하는 땅입니다."],
@@ -107,7 +107,7 @@ ul{margin:6px 0 0;padding-left:20px}
       add("용도지역",Object.keys(zA).map(function(k){return k+" "+Math.round(zA[k]).toLocaleString()+"㎡"}).join(", ")||"-");
       add("면적",Math.round(T).toLocaleString()+"㎡ ("+py(T)+")");
       $("det").href="screen.html?addr="+encodeURIComponent(t);
-      LAST="[태양광 간단 검토] "+new Date().toLocaleDateString("ko-KR")+"\n"+$("ttl").textContent+"\n▶ 태양광 "+vd+(vd==="어려움"?"":" — 놓을 수 있는 땅 약 "+py(sure)+"(대략 "+kw.toLocaleString()+"kW)")+"\n"+
+      LAST="[태양광 간단 검토] "+new Date().toLocaleDateString("ko-KR")+"\n"+$("ttl").textContent+"\n▶ 태양광 "+vd+(vd==="어려움"?"":" — 놓을 수 있는 땅 약 "+py(sure)+"(대략 "+kwL.toLocaleString()+"~"+kwH.toLocaleString()+"kW)")+"\n"+
         Array.prototype.map.call(tb.querySelectorAll("tr"),function(r){return "· "+r.cells[0].textContent+": "+r.cells[1].textContent.replace(/\s*참고값$/,"")}).join("\n")+"\n▶ "+(vd==="어려움"?"어려운 이유":"이유")+"\n"+R.map(function(x,i){return (i+1)+". "+x}).join("\n")+"\n(공공데이터 자동 검토, 허가·협의 확정 아님)";
       if((S.cau||0)>=T*0.05){var cu=document.createElement("tr");cu.innerHTML="<th>협의 필요</th><td><span class='y'>있음</span> — "+py(S.cau)+"은 협의·허가 판단에 따라 달라짐</td>";tb.appendChild(cu)}
       $("res").hidden=false;$("msg").textContent=D.miss&&D.miss.length?"찾지 못한 지번: "+D.miss.join(", "):"";$("res").scrollIntoView({behavior:"smooth"})}
