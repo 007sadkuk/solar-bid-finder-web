@@ -168,7 +168,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script src="ldet.js?v=20261119a"></script>
-<script src="screen.js?v=20261203c"></script>
+<script src="screen.js?v=20261203d"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -272,6 +272,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function note(r){var pp=J.rep.pp[r.id];if(pp&&pp.length&&/^회피|^신중/.test(r.v))return ppTxt(pp);
     if(r.id==="a"){var g=J.rep.ridge;return /^회피/.test(r.v)&&!/정맥/.test(r.v)?r.d.split(".")[0]:g&&g.d!=null?g.n+"과 약 "+g.d.toLocaleString()+"m 이격":"9정맥 3km 안 없음"}
     if(r.id==="g"){var m=r.d.match(/지수 약 ([\d.]+)/);return m?"지수 약 "+m[1]+" [추정] — 상세 설계 시 재검토":"토공 설계 필요"}
+    if((r.id==="s11"||r.id==="f3")&&/ — 조례 기준/.test(r.v))return r.v.split(" — ")[1]+(/^해당없음/.test(r.v)?" → 기준 미만":/근접/.test(r.v)?" → 기준 근접(측량 확인)":" → 기준 이상(측량 확인)");
     if(/^해당없음/.test(r.v))return "해당사항 없음";
     var s=r.d.split(/[.—]/)[0];return s.length>70?s.slice(0,70)+"…":s}
   function tbl(rs,head){var T=el("table");var h=el("tr");head.forEach(function(x,i){var th=el("th",i===2?"bi":null,x);h.appendChild(th)});T.appendChild(h);
