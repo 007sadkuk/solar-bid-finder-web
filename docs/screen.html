@@ -167,7 +167,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script src="ldet.js?v=20261119a"></script>
-<script src="screen.js?v=20261203h"></script>
+<script src="screen.js?v=20261203i"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -346,6 +346,28 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var h=R.length?"<h3>걸린 항목</h3><table><tr><th>항목</th><th>면적</th><th>내용</th></tr>"+R.map(function(r){return "<tr><td>"+esc(r.t)+"</td><td class='a'>"+(r.a?n(r.a):"—")+"</td><td>"+esc(one(r.d))+"</td></tr>"}).join("")+"</table>":"<h3>걸린 항목</h3><p class='sub'>걸린 항목이 없습니다.</p>";
     var c=(J.sum.cond||[]).slice(0,3);if(c.length)h+="<h3>확인할 것</h3><ul>"+c.map(function(x){return "<li>"+esc(one(x))+"</li>"}).join("")+"</ul>";el.innerHTML=h}
   /* 쉬운 말 이유 요약 */
+  /* 간이 지도 그리기(위성사진 타일을 받아 캔버스에) */
+  var MMT={};
+  function mmTile(z,x,y){var k=z+"/"+x+"/"+y;if(MMT[k])return MMT[k];var key="";try{key=BFGeo.getKey()}catch(e){}
+    MMT[k]=key?fetch("https://api.vworld.kr/req/wmts/1.0.0/"+key+"/Satellite/"+z+"/"+y+"/"+x+".jpeg").then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return createImageBitmap(b)}).catch(function(){return null}):Promise.resolve(null);return MMT[k]}
+  function mmDraw(){var cs=document.querySelectorAll("canvas[data-mmk]");if(!cs.length||!D)return;var sh=D.shift||{dx:0,dy:0},B=D.B,C=D.cells;
+    var mx=function(lon,z){return (lon+180)/360*Math.pow(2,z)*256},my=function(lat,z){var r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)*256};
+    var lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v){lo0=Math.min(lo0,v[0]);lo1=Math.max(lo1,v[0]);la0=Math.min(la0,v[1]);la1=Math.max(la1,v[1])})})});
+    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var W=300,z=19;while(z>12&&(mx(lo1,z)-mx(lo0,z))>W*0.86)z--;
+    var cx=(mx(lo0,z)+mx(lo1,z))/2,cy=(my(la0,z)+my(la1,z))/2,Hh=Math.max(170,Math.min(300,(my(la0,z)-my(la1,z))/0.86)),ox=cx-W/2,oy=cy-Hh/2;
+    var tx0=Math.floor(ox/256),tx1=Math.floor((ox+W)/256),ty0=Math.floor(oy/256),ty1=Math.floor((oy+Hh)/256),jobs=[];
+    for(var tx=tx0;tx<=tx1;tx++)for(var ty=ty0;ty<=ty1;ty++)jobs.push({x:tx,y:ty,p:mmTile(z,tx,ty)});
+    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){Array.prototype.forEach.call(cs,function(cv){var sp=(window._MM||{})[cv.dataset.mmk];if(!sp)return;var R2=2;cv.width=W*R2;cv.height=Hh*R2;cv.style.height=Math.round(Hh)+"px";var g=cv.getContext("2d");g.scale(R2,R2);
+      g.fillStyle="#c9d3c4";g.fillRect(0,0,W,Hh);imgs.forEach(function(im,i){if(im)g.drawImage(im,jobs[i].x*256-ox,jobs[i].y*256-oy,256,256)});
+      var P2=function(lon,lat){return [mx(lon+sh.dx,z)-ox,my(lat+sh.dy,z)-oy]};
+      /* 바깥 어둡게 */
+      g.save();g.beginPath();g.rect(0,0,W,Hh);D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v,i){var a=P2(v[0],v[1]);i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1])});g.closePath()})});g.fillStyle="rgba(0,0,0,.35)";g.fill("evenodd");g.restore();
+      g.fillStyle=sp.col;g.globalAlpha=.62;C.forEach(function(c){if(!sp.pred(c))return;var a=P2(B[0]+c.ix*D.dlon,B[1]+(c.iy+1)*D.dlat),b=P2(B[0]+(c.ix+1)*D.dlon,B[1]+c.iy*D.dlat);g.fillRect(a[0],a[1],b[0]-a[0]+0.4,b[1]-a[1]+0.4)});g.globalAlpha=1;
+      g.strokeStyle="#ffd400";g.lineWidth=2;D.P.forEach(function(p){p.rings.forEach(function(q){g.beginPath();q.r.forEach(function(v,i){var a=P2(v[0],v[1]);i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1])});g.closePath();g.stroke()})});
+      /* 방위·축척 */
+      g.fillStyle="rgba(255,255,255,.9)";g.fillRect(W-26,4,22,20);g.fillStyle="#111";g.font="bold 11px sans-serif";g.textAlign="center";g.fillText("N↑",W-15,18);
+      var mpp=156543.034*Math.cos((la0+la1)/2*Math.PI/180)/Math.pow(2,z),L0=[10,20,50,100,200,500].filter(function(m){return m/mpp<W*0.35}).pop()||10,lp=L0/mpp;
+      g.fillStyle="rgba(255,255,255,.9)";g.fillRect(6,Hh-22,lp+36,17);g.fillStyle="#111";g.fillRect(10,Hh-12,lp,3);g.textAlign="left";g.font="10px sans-serif";g.fillText(L0+"m",14+lp,Hh-9)})})}
   function boss(tiny){var S=J.sum,T=S.total||1,py=function(a){return Math.round(a/3.3058).toLocaleString()+"평"},pc=function(a){return Math.round(a/T*100)+"%"};
     var b=S.slope&&S.slope.bins||[],st=b.slice(3).reduce(function(a,x){return a+x},0),stP=S.slope&&S.slope.total?st/S.slope.total:0;
     var M=[[/^생태자연도 1등급/,"환경부가 가장 보전 가치가 높은 자연으로 지정한 땅입니다(생태자연도 1등급). 원칙적으로 개발이 안 됩니다."],
@@ -362,21 +384,13 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       [/^식생등급 자료 없음/,"숲 상태 자료가 없어 안전하게 뺀 부분입니다(현장 확인이 필요)."],
       [/농업진흥구역/,"우량 농지(농업진흥구역)라 법으로 땅 위 태양광이 막혀 있습니다(건물 지붕형만 가능). 개발행위허가로는 풀리지 않고, 영농형도 이 땅이 재생에너지지구로 지정돼야 가능합니다."],
       [/공익용산지/,"공익용산지라 법으로 민간 발전시설을 놓을 수 없습니다."]];
-    /* 이유마다 간이 지도: 사업지 칸 회색, 그 이유로 빠진 칸 빨강, 필지 경계 검정 */
-    var mm=function(pred,col){try{var C=D.cells;if(!C||!C.length)return "";var kx=D.kx,ky=D.ky,B=D.B,cw=D.dlon*kx,chh=D.dlat*ky,xs=[],ys=[];
-      D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v){xs.push((v[0]-B[0])*kx);ys.push((v[1]-B[1])*ky)})})});
-      C.forEach(function(c){xs.push(c.ix*cw,(c.ix+1)*cw);ys.push(c.iy*chh,(c.iy+1)*chh)});
-      var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),W=240,sc=W/Math.max(1,x1-x0),Hh=Math.max(60,Math.min(240,(y1-y0)*sc));sc=Math.min(sc,Hh/Math.max(1,y1-y0));
-      var cv=document.createElement("canvas"),R2=2;cv.width=W*R2;cv.height=Hh*R2;var g=cv.getContext("2d");g.scale(R2,R2);g.fillStyle="#fff";g.fillRect(0,0,W,Hh);
-      var X=function(x){return (x-x0)*sc},Y=function(y){return Hh-(y-y0)*sc},n=0;
-      C.forEach(function(c){var hit=pred(c);if(hit)n++;g.fillStyle=hit?(col||"#d62828"):"#dfe5dc";g.fillRect(X(c.ix*cw),Y((c.iy+1)*chh),cw*sc+0.6,chh*sc+0.6)});
-      g.strokeStyle="#222";g.lineWidth=1.2;D.P.forEach(function(p){p.rings.forEach(function(q){g.beginPath();q.r.forEach(function(v,i){var px=X((v[0]-B[0])*kx),pyy=Y((v[1]-B[1])*ky);i?g.lineTo(px,pyy):g.moveTo(px,pyy)});g.closePath();g.stroke()})});
-      g.fillStyle="#222";g.font="bold 11px sans-serif";g.fillText("N↑",W-22,13);
-      if(!n)return "";return "<br><img alt='빠지는 범위' src='"+cv.toDataURL("image/png")+"' style='width:"+W+"px;height:"+Math.round(Hh)+"px;border:1px solid #cfd9cc;border-radius:6px;margin:4px 0 2px'><br><span style='font-size:12px;opacity:.8'><b style='color:"+(col||"#d62828")+"'>■</b> 이 이유로 빠지는 범위 · <b style='color:#b9c4b4'>■</b> 나머지 사업지</span>"}catch(e){return ""}};
+    /* 이유마다 간이 지도: 위성사진 위에 그 이유로 빠지는 칸을 빨갛게, 필지 경계 노랑 */
+    var mm=function(pred,col){try{var C=D.cells;if(!C||!C.length||!C.some(pred))return "";window._MM=window._MM||{};var k="mm"+Math.random().toString(36).slice(2,8);window._MM[k]={pred:pred,col:col||"#e3242b"};clearTimeout(window._MMT);window._MMT=setTimeout(mmDraw,30);
+      return "<br><canvas data-mmk='"+k+"' style='width:300px;max-width:100%;border-radius:8px;margin:6px 0 2px;display:block;background:#dfe5dc'></canvas><span style='font-size:12px;opacity:.85'><b style='color:"+(col||"#e3242b")+"'>■</b> 이 이유로 빠지는 범위 · <b style='color:#ffd400'>□</b> 필지 경계</span>"}catch(e){return ""}};
     var why=(S.why||[]).filter(function(w){return w[1]>=T*0.03}).slice(0,3),seen={},L=[];
     why.forEach(function(w){var m=M.filter(function(x){return x[0].test(w[0])})[0],t=m?m[1]:w[0]+" — 법이나 기준으로 설치가 막힌 곳입니다.";var sl=/^경사 15/.test(w[0]);if(seen[t])return;seen[t]=1;var re=m?m[0]:null;L.push(t+" (땅의 "+(sl&&stP?Math.round(stP*100)+"%가 경사 15도 이상":pc(w[1])+")"+"").replace(/\)$/,"")+")"+mm(function(c){return c.no&&(re?re.test(c.no):c.no===w[0])}))});
-    var SL=S.steepLeft||0,SB=S.steepLeftBins||[0,0,0];if(SL>=T*0.05){var hasSan=why.some(function(w){return /^경사 15|^산지 평균/.test(w[0])});L.push((hasSan?"산(임야)은 경사 15도 기준(산지관리법·환경청 지침)으로 이미 뺐습니다. ":"")+"남은 땅 중 숲이 아닌 곳(과수원·밭·논 등) "+py(SL)+"이 경사 15도 이상입니다(15~20도 "+py(SB[0])+" · 20~25도 "+py(SB[1])+" · 25도 이상 "+py(SB[2])+"). 15도 기준은 산에만 적용되고, 과수원·밭·논은 시·군 조례의 개발행위허가 경사 기준을 따릅니다. "+(S.ord?S.ord.src+"는 개발 부지의 평균 경사도가 "+S.ord.deg+"도 이상이면 허가하지 않습니다(도시계획위원회 심의 시 예외). 이 땅의 평균 경사는 약 "+(S.ord.mean!=null?S.ord.mean.toFixed(1):"?")+"도로 "+(S.ord.ok?"기준 미만이라 경사 때문에 허가가 막히지는 않습니다. ":"기준 이상이라 원칙적으로 허가 대상이 아닙니다. ")+S.ord.jichim+". ":((R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]?(R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]+". ":"이 시·군의 경사 기준은 아직 확인하지 못했습니다. "))+(S.ord&&S.ord.ok||!S.ord&&(R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]?(!S.ord?"그래서 경사 때문에 허가가 막히지는 않는 것으로 봤습니다. ":""):"그래서 「조건부」로 봤습니다. ")+"다만 경사가 커서 깎고 메우는 토목비가 많이 들어 사업성이 떨어질 수 있습니다."+(S.ord&&S.ord.ok&&(S.cau||0)>=3.3?" 그중 산림과 붙은 20도 이상 경작지 "+py(S.cau)+"은 환경청 지침상 「신중검토」 대상이라 협의 결과에 따라 달라집니다(지도 노란색).":"")+mm(function(c){return !c.no&&c.s!=null&&c.s>=15},"#e08a00"))}
-    else if(stP>=0.3&&!why.some(function(w){return /^경사 15|^산지 평균/.test(w[0])}))L.push("땅의 "+Math.round(stP*100)+"%가 경사 15도 이상으로 가파릅니다(경사만으로 빠지는 것은 아니고, 위 이유와 겹치는 범위)."+mm(function(c){return c.s!=null&&c.s>=15},"#e08a00"));
+    var SL=S.steepLeft||0,SB=S.steepLeftBins||[0,0,0];if(SL>=T*0.05){var hasSan=why.some(function(w){return /^경사 15|^산지 평균/.test(w[0])});L.push((hasSan?"산(임야)은 경사 15도 기준(산지관리법·환경청 지침)으로 이미 뺐습니다. ":"")+"남은 땅 중 숲이 아닌 곳(과수원·밭·논 등) "+py(SL)+"이 경사 15도 이상입니다(15~20도 "+py(SB[0])+" · 20~25도 "+py(SB[1])+" · 25도 이상 "+py(SB[2])+"). 15도 기준은 산에만 적용되고, 과수원·밭·논은 시·군 조례의 개발행위허가 경사 기준을 따릅니다. "+(S.ord?S.ord.src+"는 개발 부지의 평균 경사도가 "+S.ord.deg+"도 이상이면 허가하지 않습니다(도시계획위원회 심의 시 예외). 이 땅의 평균 경사는 약 "+(S.ord.mean!=null?S.ord.mean.toFixed(1):"?")+"도로 "+(S.ord.ok?"기준 미만이라 경사 때문에 허가가 막히지는 않습니다. ":"기준 이상이라 원칙적으로 허가 대상이 아닙니다. ")+S.ord.jichim+". ":((R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]?(R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]+". ":"이 시·군의 경사 기준은 아직 확인하지 못했습니다. "))+(S.ord&&S.ord.ok||!S.ord&&(R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]?(!S.ord?"그래서 경사 때문에 허가가 막히지는 않는 것으로 봤습니다. ":""):"그래서 「조건부」로 봤습니다. ")+"다만 경사가 커서 깎고 메우는 토목비가 많이 들어 사업성이 떨어질 수 있습니다."+(S.ord&&S.ord.ok&&(S.cau||0)>=3.3?" 그중 산림과 붙은 20도 이상 경작지 "+py(S.cau)+"은 환경청 지침상 「신중검토」 대상이라 협의 결과에 따라 달라집니다(지도 노란색).":""))}
+    else if(stP>=0.3&&!why.some(function(w){return /^경사 15|^산지 평균/.test(w[0])}))L.push(D.P.some(function(p){return p.jcode==="임"})||(S.slope&&S.slope.mAll!=null)?"땅의 "+Math.round(stP*100)+"%가 경사 15도 이상으로 가파릅니다(산 부분은 위 이유에 이미 포함).":"참고: 땅의 "+Math.round(stP*100)+"%가 경사 15도 이상이지만 산(임야)이 아니라 환경청 15도 기준은 해당 없습니다. 경사 때문에 뺀 땅은 없습니다"+(S.ord&&S.ord.deg?"(시·군 조례 "+S.ord.deg+"° 기준은 평균 "+(S.ord.mean!=null?S.ord.mean.toFixed(1):"?")+"°로 "+(S.ord.ok?"충족":"초과")+")":"")+".");
     var ok=S.ok||0,lay=LAY&&LAY.tables?" 패널은 약 "+Math.round(LAY.kwp)+"kW 정도 놓을 수 있습니다.":"",h,cls;
     if(S.verdict==="불가"||tiny){h="한마디로: 태양광이 어렵습니다.";cls="r"}else if(S.verdict==="가능"){h="한마디로: 태양광 가능합니다.";cls="g"}else{h="한마디로: 일부만 태양광이 가능합니다.";cls="y"}
     var CA=Math.min(S.cau||0,ok),OK2=ok-CA,tail="전체 "+py(T)+" 중 "+(CA>=3.3?"확실히 놓을 수 있는 땅은 "+(OK2<3.3?"없고":"약 "+py(OK2)+"이고")+", 협의 결과에 따라 달라지는 신중검토 땅이 약 "+py(CA)+" 더 있습니다.":"패널을 놓을 수 있는 땅은 "+(ok<3.3?"없습니다.":"약 "+py(ok)+"입니다."))+(tiny?(CA>=3.3?" 확실히 놓을 땅이 거의 없어 사업이 어렵습니다.":" 너무 좁아 사업이 안 됩니다."):lay);
