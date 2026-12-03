@@ -112,7 +112,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   </form>
 
   <div id="res" hidden>
-    <div class="tabs noprint" id="tabs" role="group" aria-label="결과 보기"><button type="button" data-t="site" aria-pressed="true">입지 검토</button><button type="button" data-t="land" aria-pressed="false">땅의 가치</button><span class="sp"></span><button class="btn s" type="button" id="repBrief">📄 간단 보고서</button> <button class="btn s" type="button" id="repAll">보고서 한 번에 출력</button></div>
+    <div class="tabs noprint" id="tabs" role="group" aria-label="결과 보기"><button type="button" data-t="site" aria-pressed="true">입지 검토</button><button type="button" data-t="land" aria-pressed="false">땅의 가치</button><span class="sp"></span><button class="btn s" type="button" id="repBrief">📄 간단 보고서</button><button class="btn s" type="button" id="repMini" title="결론·핵심 수치·확인할 것 3개만 한 장에(인쇄·카톡 복사)">🗒 한 장 요약</button> <button class="btn s" type="button" id="repAll">보고서 한 번에 출력</button></div>
     <div id="tLand" hidden><iframe id="landF" title="땅의 가치 결과"></iframe></div>
     <div id="tSite">
     <section class="card verdict rep" id="vcard">
@@ -462,7 +462,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     try{localStorage.setItem("scr_laydoc",JSON.stringify(o))}catch(e){alert("배치도 데이터를 넘기지 못했습니다: "+e.message);return}
     window.open("layout.html?t="+Date.now(),"_blank")}
   /* 간단 보고서(A4 2쪽): 결론·개요·모듈 배치도·주요 검토·확인사항만 */
-  function briefDoc(){if(!D||!J){alert("먼저 지번을 검토해 주세요.");return}var S=J.sum,sh=D.shift||{dx:0,dy:0},UL=!!(window.LDET&&LDET.ok()),SP=modSpec();
+  function briefDoc(pg){pg=typeof pg==="string"?pg:"brief.html";if(!D||!J){alert("먼저 지번을 검토해 주세요.");return}var S=J.sum,sh=D.shift||{dx:0,dy:0},UL=!!(window.LDET&&LDET.ok()),SP=modSpec();
     var kv=[];var kvEl=document.querySelector("#rep2 .kv");if(kvEl){var ks=kvEl.children;for(var i=0;i+1<ks.length;i+=2)kv.push([ks[i].textContent,ks[i+1].textContent])}
     var cc=document.querySelector("#rep2 .concl");
     var keyRows=J.rows.map(function(r){return {id:r.id,g:r.g,t:r.t,v:r.v,d:String(r.d||"").slice(0,400),a:r.a}});
@@ -471,8 +471,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
         T:UL?LAY.T.map(function(t){return {x:+t.x.toFixed(2),y:+t.y.toFixed(2),c:t.c,l:t.l||0,f:t.fill?1:0}}):[]}:null,
       B:D.B,sh:sh,kx:D.kx,ky:D.ky,P:D.P.map(function(p){return {jibun:p.jibun,jimok:p.jimok,area:p.area,rings:p.rings.map(function(q){return q.r.map(function(v){return [v[0]+sh.dx,v[1]+sh.dy]})})}})};
     try{localStorage.setItem("scr_brief",JSON.stringify(o))}catch(e){alert("보고서 데이터를 넘기지 못했습니다: "+e.message);return}
-    window.open("brief.html?t="+Date.now(),"_blank")}
-  $("repBrief").onclick=briefDoc;
+    window.open(pg+"?t="+Date.now(),"_blank")}
+  $("repBrief").onclick=briefDoc;$("repMini").onclick=function(){briefDoc("mini.html")};
   function layAll(){LAY=layout();var S=J&&J.sum;LAY2=S&&S.cau>=1&&!MOD.cau?layout(true):null}
   function layDesc(){var SP=modSpec();return SP.m.name+"("+Math.round(SP.m.l*1000).toLocaleString()+"×"+Math.round(SP.m.w*1000).toLocaleString()+") 세로 "+MOD.rows+"단·모듈각 "+MOD.tilt+"°·음영각 "+MOD.shade+"°·열 피치 "+SP.pitch.toFixed(2)+"m(줄 사이 빈 공간 "+(Math.ceil(SP.gap*100)/100).toFixed(2)+"m)·모듈 간격 20mm·경계 "+MOD.set+"m 이격·테이블 "+MOD.tcol+"열 이하"}
   function layTxt(){var o=LAY;if(!o)return "";var cap=o.kwp.toLocaleString("ko-KR",{maximumFractionDigits:2})+"kWp";

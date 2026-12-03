@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>입지검토 한 장 요약</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eceef2;color:#1b1f27;font:15px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif}
+.bar{display:flex;gap:8px;justify-content:flex-end;max-width:760px;margin:14px auto 0}
+.bar button{font:inherit;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid #1f3b63;background:#fff;color:#1f3b63;cursor:pointer}
+.bar button.p{background:#1f3b63;color:#fff}
+.pg{max-width:760px;margin:10px auto 30px;background:#fff;border:1px solid #d5dae3;padding:34px 40px 26px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1f3b63;padding-bottom:12px}
+.hd h1{margin:0;font-size:24px;color:#1f3b63;letter-spacing:-.3px}
+.hd .ad{margin-top:4px;font-size:14px;color:#4a5161}
+.hd img{height:34px}
+.vd{margin:18px 0 6px;padding:14px 18px;border-radius:10px;font-size:20px;font-weight:800}
+.vd small{display:block;font-size:14px;font-weight:600;margin-top:3px}
+.ok{background:#e8f4ec;color:#1e6b3c}.mid{background:#fdf3e4;color:#9a5a0b}.no{background:#fbe9e7;color:#a32b1d}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{border:1px solid #cfd5df;padding:8px 12px;text-align:left;vertical-align:top}
+th{background:#f1f3f7;width:120px;white-space:nowrap}
+td b{color:#c0392b}
+h2{font-size:16px;margin:20px 0 6px;color:#1f3b63}
+ol{margin:0;padding-left:22px}ol li{margin:3px 0}
+.ft{margin-top:22px;font-size:12px;color:#6b7280;border-top:1px solid #e3e3e3;padding-top:8px;display:flex;justify-content:space-between}
+@media print{body{background:#fff}.bar{display:none}.pg{border:0;margin:0;max-width:none;padding:10mm 12mm}@page{size:A4;margin:8mm}}
+</style></head><body>
+<div class="bar"><button type="button" id="cp">텍스트 복사(카톡용)</button><button type="button" class="p" onclick="print()">인쇄 · PDF</button></div>
+<div class="pg" id="pg"></div>
+<script>
+(function(){
+  var o=null;try{o=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
+  var pg=document.getElementById("pg");
+  if(!o){pg.textContent="입지검토 화면에서 먼저 지번을 검토한 뒤 「한 장 요약」을 눌러 주세요.";return}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function n(v,d){return (+v).toLocaleString("ko-KR",{maximumFractionDigits:d||0})}
+  function kv(k){for(var i=0;i<o.kv.length;i++)if(o.kv[i][0].indexOf(k)===0)return o.kv[i][1];return ""}
+  var VIL=o.biz==="village",pct=o.total?Math.round(o.ok/o.total*100):0;
+  var cls=o.ok<=0?"no":(o.cau>0||/확인|주의|일부/.test(o.verdict)?"mid":"ok");
+  // 용도지역: "생산관리지역 2,328㎡, 농림지역 3,621㎡" → 그대로, 길면 앞 2개
+  var zone=kv("용도지역").split(/,\s+/).slice(0,2).join(", ");
+  var sl=kv("평균경사도").replace(/\s*—.*$/,"");
+  var seia=(o.rows.filter(function(r){return /소규모 환경영향평가 대상/.test(r.t)})[0]||{}).v||"-";
+  var road=(o.rows.filter(function(r){return /^진입로/.test(r.t)})[0]||{}).v||"-";
+  var cap=o.lay&&o.lay.mods?n(o.lay.mods)+"장 · "+n(o.lay.kwp,1)+" kWp ("+esc(o.lay.name||"")+")":"-";
+  // 확인할 것: 불가·회피 > 대상 > 주의 순으로 최대 3개, 짧게
+  var pri=function(v){v=String(v);return /불가|회피/.test(v)?0:/^대상/.test(v)?1:/주의|확인|신중/.test(v)?2:9};
+  var items=o.rows.filter(function(r){return pri(r.v)<9&&!/^해당|^참고/.test(r.v)}).sort(function(a,b){return pri(a.v)-pri(b.v)}).slice(0,3)
+    .map(function(r){return r.t.replace(/\s*[(—].*$/,"").replace(/ 여부$/,"")+" — "+String(r.v).replace(/\s*[(—].*$/,"")});
+  var rows=[["위치",esc(o.addr)],["사업 형태",VIL?"햇빛소득마을(주민참여형)":"일반 태양광(RPS)"],["면적","약 "+n(o.total)+" m²"],["용도지역",esc(zone||"-")],["평균경사도",esc(sl||"-")],
+    ["설치 가능","<b>"+n(o.ok)+" m² ("+pct+"%)</b>"+(o.cau>0?" · 그중 신중검토 "+n(o.cau)+" m²":"")],["예상 용량","<b>"+cap+"</b>"],["진입로",esc(road)],["소규모 환경평가",esc(seia)]];
+  pg.innerHTML="<div class='hd'><div><h1>태양광 입지검토 요약</h1><div class='ad'>"+esc(o.addr)+" · "+esc(o.at)+"</div></div><img src='kht-logo.png' alt='금호테크닉스'></div>"+
+    "<div class='vd "+cls+"'>"+esc(o.verdict)+"<small>"+esc(o.vok)+"</small></div>"+
+    "<table>"+rows.map(function(r){return "<tr><th>"+r[0]+"</th><td>"+r[1]+"</td></tr>"}).join("")+"</table>"+
+    (items.length?"<h2>확인할 것</h2><ol>"+items.map(function(t){return "<li>"+esc(t)+"</li>"}).join("")+"</ol>":"")+
+    "<div class='ft'><span>공공데이터 자동 검토 결과(허가·협의 확정 아님) · 경사·용량은 참고값</span><span>(주)금호테크닉스</span></div>";
+  var txt="[태양광 입지검토 요약] "+o.at+"\n"+o.addr+"\n▶ "+o.verdict+(o.vok?" — "+o.vok:"")+"\n"+
+    rows.slice(1).map(function(r){return "· "+r[0]+": "+r[1].replace(/<[^>]+>/g,"")}).join("\n")+(items.length?"\n▶ 확인할 것\n"+items.map(function(t,i){return (i+1)+". "+t}).join("\n"):"")+"\n(공공데이터 자동 검토, 허가·협의 확정 아님)";
+  document.getElementById("cp").onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){b.textContent="복사됨 ✔";setTimeout(function(){b.textContent="텍스트 복사(카톡용)"},1500)},function(){prompt("아래 내용을 복사하세요",txt)})};
+})();
+</script></body></html>
