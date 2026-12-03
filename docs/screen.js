@@ -693,6 +693,12 @@
     var kA = [0, 0, 0, 0, 0], kN = 0; D.cells.forEach(function (c) { var a = P[c.p].cellA; if (c.kg) kA[c.kg - 1] += a; else kN += a; });
     rep.kei = D.kei && D.kei.ok ? { a: kA.map(Math.round), none: Math.round(kN) } : null;
     sum.slope = rep.slope;
+    // 평균경사도(면적 가중): 사업지 전체 / 임야·임야 외 지목 따로(시군 조례가 지목별 따로 산정하라는 곳이 많음) / 최종 설치 구역
+    try { var sc0 = D.cells.filter(function (c) { return c.s !== null && c.s !== undefined; });
+      var isLim = function (c) { return P[c.p].jcode === "임"; };
+      sum.slope.avg = { all: wmean(sc0), lim: wmean(sc0.filter(isLim)), etc: wmean(sc0.filter(function (c) { return !isLim(c); })), use: wmean(sc0.filter(function (c) { return !c.no; })),
+        limA: Math.round(sc0.filter(isLim).reduce(function (s, c) { return s + P[c.p].cellA; }, 0)), etcA: Math.round(sc0.filter(function (c) { return !isLim(c); }).reduce(function (s, c) { return s + P[c.p].cellA; }, 0)) };
+    } catch (e) {}
     var farm = P.map(function (p, i) { return i; }).filter(function (i) { return /^(전|답|과)$/.test(P[i].jcode); });
     if (farm.length) {
       var G4 = "농지(전·답·과) 개발행위 확인", fA = farm.reduce(function (a, i) { return a + P[i].area; }, 0);
