@@ -699,6 +699,14 @@
       sum.slope.avg = { all: wmean(sc0), lim: wmean(sc0.filter(isLim)), etc: wmean(sc0.filter(function (c) { return !isLim(c); })), use: wmean(sc0.filter(function (c) { return !c.no; })),
         limA: Math.round(sc0.filter(isLim).reduce(function (s, c) { return s + P[c.p].cellA; }, 0)), etcA: Math.round(sc0.filter(function (c) { return !isLim(c); }).reduce(function (s, c) { return s + P[c.p].cellA; }, 0)) };
     } catch (e) {}
+    // 농지가 아닌 필지(임야·목장용지·잡종지 등)만 있을 때도 시·군 조례 개발행위 경사 기준을 보여 줌(농지는 아래 f3에서 표시)
+    if (!P.some(function (p) { return /^(전|답|과)$/.test(p.jcode); })) {
+      var avS = (sum.slope && sum.slope.avg) || {}, d1 = function (v) { return v == null ? "?" : v.toFixed(1) + "°"; };
+      V(G3, "s11", "개발행위 경사 — 시·군 조례 경사 기준 (" + P.map(function (p) { return p.jibun + " " + p.jimok; }).join(", ") + ")",
+        !ordS && ordNone0 ? "해당없음(조례에 수치 기준 없음)" : ordS ? (ordOK ? (siteM != null && siteM >= ordS.deg - 1.5 ? "주의(기준 근접)" : "해당없음") : "주의(기준 이상)") : "수동확인필요", null,
+        ordS ? ordS.src + ": " + ordS.rule + ". 이 부지 평균 경사 약 " + (siteM != null ? siteM.toFixed(1) : "?") + "° [추정]" + (avS.limA && avS.etcA ? " (임야 " + d1(avS.lim) + " / 임야 외 " + d1(avS.etc) + ")" : "") + " → " + (ordOK ? (siteM != null && siteM >= ordS.deg - 1.5 ? "기준 미만이지만 차이가 " + (ordS.deg - siteM).toFixed(1) + "°뿐이라, 공공 지형자료 추정값 오차를 감안해 측량 평균경사로 꼭 확인" : "기준 미만") : "기준 이상(측량 평균경사로 다시 확인)") + ". 산림청 10m 경사 격자로 잰 참고값이며, 허가 서류의 평균경사는 조례가 정한 방법(수치지형도 등)으로 측량 산정한 값으로 판단합니다." + (P.some(function (p) { return p.jcode === "임"; }) ? " 임야는 산지관리법 산지전용 허가기준(평균경사 25° 이하 등)도 함께 적용됩니다." : "")
+          : ((R.ordNone || {})[String(P[0].pnu).slice(0, 5)] || (ordUnk(P) ? ordUnk(P) + ": 법제처 원문에서 경사 수치 기준을 자동으로 찾지 못함(별표·용도지역별 규정일 수 있음) — 원문 확인" : "이 시·군의 조례 경사 기준은 도구 표에 아직 없음 — 시·군 도시계획 조례의 개발행위허가 기준 확인")), "시·군 도시계획 조례", "조례 표 + 표고[추정]");
+    }
     var farm = P.map(function (p, i) { return i; }).filter(function (i) { return /^(전|답|과)$/.test(P[i].jcode); });
     if (farm.length) {
       var G4 = "농지(전·답·과) 개발행위 확인", fA = farm.reduce(function (a, i) { return a + P[i].area; }, 0);
