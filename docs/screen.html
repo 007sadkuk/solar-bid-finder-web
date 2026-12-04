@@ -137,6 +137,11 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       <p class="sub" id="vfield"></p>
       <p class="sub">공공 데이터로 본 사전 검토 결과입니다(허가·협의 확정 아님). <span id="meta"></span></p>
     </section>
+    <section class="card" id="sunCard" hidden>
+      <h2>☀ 발전 조건 (필지 안 구역별, 참고)</h2>
+      <p class="sub" style="margin-top:-4px">허가와 별개로, 칸마다 <b>향(남향·북향)</b>, <b>주변 산 그림자</b>, <b>경사(공사 난이도)</b>를 따져 발전에 유리한 곳·불리한 곳을 나눴습니다.</p>
+      <div id="sunBody"><p class="sub">계산 중…(주변 지형 받는 중)</p></div>
+    </section>
     <section class="card">
       <h2>지도</h2>
       <div class="seg noprint" id="mode"><button type="button" data-m="st" aria-pressed="true">설치 가능/신중/불가</button><button type="button" data-m="e" aria-pressed="false">생태자연도 등급</button><button type="button" data-m="s" aria-pressed="false">경사도</button><button type="button" data-m="md" aria-pressed="false">모듈 배치</button><button type="button" data-m="k" aria-pressed="false">국토환경성평가</button><button type="button" data-m="h" aria-pressed="false">산사태위험</button><button type="button" data-m="z" aria-pressed="false">용도지역</button></div>
@@ -262,7 +267,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var need=D.P.map(function(p,i){return D.cells.some(function(c){return c.p===i&&!c.v&&c.e!=="2"})});
     D.P.forEach(function(p,i){if(!need[i])return;sel(p.jibun+" ("+p.jimok+")"+(has2?" — 2등급 밖":""),[["","자동(이용상황으로 추정)"],["4+","Ⅳ등급 이상(산림 등)"],["5","Ⅴ등급 이하(농경지·나지 등)"]],vegP[i],function(v){vegP[i]=v})});
     var note=$("vegNote");var np=D.cells.filter(function(c){return c.vl}).length;note.textContent=(np?"2026년 생태자연도 고시도면에 식생보전등급이 적힌 곳은 그 값을 그대로 썼습니다(사업지의 "+Math.round(np/D.cells.length*100)+"%). ":"")+(D.vlab&&!D.vlab.cov?"이 지역은 고시도면 자료를 아직 넣지 않아 ":"")+"나머지는 생태자연도 군락명(식재림 Ⅳ, 자연림 Ⅲ)과 이용상황으로 자동 판단했습니다."}
-  function redo(){J=Screen.judge(D,veg2,vegP,{biz:BIZ,cutCells:CX,cut:CUT,cutSlope:SCUT,seiaGate:SEIAG,roadLease:RDL});try{var hasRd=D.P.some(function(p){return Array.isArray(p.ned)&&p.ned.some(function(x){return x[0]==="도로구역"&&x[1]==="1"})});$("rdlW").hidden=!hasRd;$("rdl").checked=RDL}catch(_){}try{layAll()}catch(e){LAY=null;LAY2=null}head();report();rows();per();drawMap();srcs()}
+  function redo(){J=Screen.judge(D,veg2,vegP,{biz:BIZ,cutCells:CX,cut:CUT,cutSlope:SCUT,seiaGate:SEIAG,roadLease:RDL});try{var hasRd=D.P.some(function(p){return Array.isArray(p.ned)&&p.ned.some(function(x){return x[0]==="도로구역"&&x[1]==="1"})});$("rdlW").hidden=!hasRd;$("rdl").checked=RDL}catch(_){}try{layAll()}catch(e){LAY=null;LAY2=null}head();report();rows();per();drawMap();srcs();try{sunRun()}catch(e){}}
   /* 입지검토서 형식(협의지침 표) */
   function ox(v){return /^회피|^신중검토/.test(v)?["O","o"]:/^해당없음|^대상 아님|^확인됨/.test(v)?["X","x"]:/^주의|^맹지|^대상/.test(v)?["△","t"]:["-",""]}
   function ppTxt(pp){return pp.map(function(x){return x[0]+" "+(x[2]>=0.6?"대부분 ":x[2]<0.15?"일부 ":"")+x[1].toLocaleString()+"㎡"}).join(", ")}
@@ -368,6 +373,62 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       g.fillStyle="rgba(255,255,255,.9)";g.fillRect(W-26,4,22,20);g.fillStyle="#111";g.font="bold 11px sans-serif";g.textAlign="center";g.fillText("N↑",W-15,18);
       var mpp=156543.034*Math.cos((la0+la1)/2*Math.PI/180)/Math.pow(2,z),L0=[10,20,50,100,200,500].filter(function(m){return m/mpp<W*0.35}).pop()||10,lp=L0/mpp;
       g.fillStyle="rgba(255,255,255,.9)";g.fillRect(6,Hh-22,lp+36,17);g.fillStyle="#111";g.fillRect(10,Hh-12,lp,3);g.textAlign="left";g.font="10px sans-serif";g.fillText(L0+"m",14+lp,Hh-9)})})}
+  /* ☀ 발전 조건: 10m 블록마다 향·경사·주변 산 그림자(공개 표고 약 30m)로 발전 지수 [추정·비교용] */
+  var SUN={key:null,blk:null,busy:false};
+  function sunPos(lat,n,t){var d2r=Math.PI/180,dec=23.44*Math.sin(2*Math.PI*(284+n)/365)*d2r,h=15*(t-12)*d2r,f=lat*d2r;
+    var sa=Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(h),alt=Math.asin(sa);
+    var az=Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(f)-Math.tan(dec)*Math.cos(f))/d2r+180;return {alt:alt/d2r,az:az}}
+  function sunRun(){var card=$("sunCard");if(!card||!D||!D.cells||!D.cells.length){if(card)card.hidden=true;return}card.hidden=false;
+    var key=D0&&D0.at?String(+D0.at)+"|"+(D0.P||[]).map(function(p){return p.pnu||p.jibun}).join(","):null;
+    if(SUN.key===key&&SUN.blk){sunShow();return}if(SUN.busy)return;SUN.busy=true;$("sunBody").innerHTML="<p class='sub'>계산 중…(주변 지형 받는 중, 10~20초)</p>";
+    var C=D0.cells,B=D0.B,kx=D0.kx,ky=D0.ky,lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;
+    C.forEach(function(c){var lo=B[0]+(c.ix+.5)*D0.dlon,la=B[1]+(c.iy+.5)*D0.dlat;lo0=Math.min(lo0,lo);lo1=Math.max(lo1,lo);la0=Math.min(la0,la);la1=Math.max(la1,la)});
+    var R=2000,ex=R/kx,ey=R/ky;
+    Screen.demPrep([lo0-ex,la0-ey,lo1+ex,la1+ey]).then(function(){
+      var bs=Math.max(1,Math.round(10/((D0.dlon*kx+D0.dlat*ky)/2))),G={},el=Screen.elev,lat=(la0+la1)/2;
+      C.forEach(function(c){var k=Math.floor(c.ix/bs)+","+Math.floor(c.iy/bs);(G[k]=G[k]||{n:0,lo:0,la:0}).n++;G[k].lo+=B[0]+(c.ix+.5)*D0.dlon;G[k].la+=B[1]+(c.iy+.5)*D0.dlat});
+      /* 해 위치 표(매달 21일, 30분 간격) — 10° 남향 모듈면 직달 일사 가중치 */
+      var SP=[],d2r=Math.PI/180,tot=0;[21,52,80,111,141,172,202,233,264,294,325,355].forEach(function(n){for(var t=5;t<=19;t+=0.5){var q=sunPos(lat,n,t);if(q.alt<=1)continue;var ci=Math.sin(q.alt*d2r)*Math.cos(10*d2r)+Math.cos(q.alt*d2r)*Math.sin(10*d2r)*Math.cos((q.az-180)*d2r);if(ci<=0)continue;var am=1/Math.sin(q.alt*d2r),w=ci*Math.pow(0.7,Math.pow(am,0.678));SP.push({alt:q.alt,az:q.az,w:w});tot+=w}});
+      var AZ=[];for(var a=40;a<=320;a+=10)AZ.push(a);var DS=[30,60,100,150,220,300,400,550,750,1000,1300,1650,2000];
+      var spec=modSpec(),Hm=spec.H||1.2,dep=spec.dep,flatPitch=spec.dep+spec.gap,tanA=Math.tan(MOD.shade*d2r);
+      Object.keys(G).forEach(function(k){var g=G[k],lo=g.lo/g.n,la=g.la/g.n,z0=el(lo,la),d=15;
+        var zE=el(lo+d/kx,la),zW=el(lo-d/kx,la),zN=el(lo,la+d/ky),zS=el(lo,la-d/ky),gx=(zE-zW)/(2*d),gy=(zN-zS)/(2*d);
+        var sl=Math.atan(Math.hypot(gx,gy))/d2r,asp=(Math.atan2(-gx,-gy)/d2r+360)%360; /* 비탈이 바라보는 방향(0=북,180=남) */
+        var hz={};AZ.forEach(function(a){var m=-90,sa=Math.sin(a*d2r),ca=Math.cos(a*d2r);DS.forEach(function(r){var e=el(lo+r*sa/kx,la+r*ca/ky);if(isNaN(e))return;var an=Math.atan((e-z0-1)/r)/d2r;if(an>m)m=an});hz[a]=m});
+        var bl=0;SP.forEach(function(q){var a=Math.round(q.az/10)*10,h=hz[a]!==undefined?hz[a]:-90;if(q.alt<h)bl+=q.w});var loss=tot?bl/tot:0;
+        /* 남북 방향 지면 경사(남향 비탈 +): 그림자 길이 = H/(tan(음영각)+tan(θ)) */
+        var th=Math.atan(gy)/d2r,den=tanA+Math.tan(th*d2r),gap=den>0.05?Hm/den:Hm/0.05,pitch=dep+gap,dens=Math.max(0.3,Math.min(1.25,flatPitch/pitch));
+        g.sl=isNaN(sl)?null:sl;g.asp=asp;g.loss=loss;g.dens=dens;g.idx=(1-0.65*loss)*dens;g.th=th});
+      SUN.blk={G:G,bs:bs};SUN.key=key;SUN.busy=false;sunShow()}).catch(function(e){SUN.busy=false;$("sunBody").innerHTML="<p class='sub'>주변 지형 자료를 받지 못해 계산하지 못했습니다("+esc(e.message||e)+").</p>"})}
+  function sunZone(g){if(!g||g.sl==null)return null;if(g.loss>0.12||g.dens<0.8||g.sl>=25)return "bad";if(g.loss<0.05&&g.dens>=0.95&&g.sl<15)return "good";return "mid"}
+  function sunShow(){var Z=SUN.blk;if(!Z||!D)return;var bs=Z.bs,G=Z.G,S=J.sum,ZC={good:"#2e9e4f",mid:"#f0b400",bad:"#e3242b"},ZN={good:"유리",mid:"보통",bad:"불리"};
+    var zOf=function(c){var lo=D.B[0]+(c.ix+.5)*D.dlon,la=D.B[1]+(c.iy+.5)*D.dlat,ix=Math.floor((lo-D0.B[0])/D0.dlon),iy=Math.floor((la-D0.B[1])/D0.dlat);return G[Math.floor(ix/bs)+","+Math.floor(iy/bs)]};
+    var A={good:0,mid:0,bad:0},AO={good:0,mid:0,bad:0},W={good:[0,0,0,0],mid:[0,0,0,0],bad:[0,0,0,0]},cellZ=new Map();
+    D.cells.forEach(function(c){var g=zOf(c),z=sunZone(g);if(!z)return;cellZ.set(c,z);var a=D.P[c.p].cellA;A[z]+=a;if(!c.no){AO[z]+=a;var w=W[z];w[0]+=a;w[1]+=a*g.loss;w[2]+=a*g.dens;w[3]+=a*g.idx}});
+    var py=function(a){return Math.round(a/3.3058).toLocaleString()+"평"},pc=function(x){return Math.round(x*100)+"%"};
+    var okA=AO.good+AO.mid+AO.bad,kw=LAY&&LAY.tables?LAY.kwp:null,kwOf=function(zs){if(!kw||!okA)return null;var a=0,d=0;zs.forEach(function(z){a+=W[z][0];d+=W[z][2]});var all=W.good[2]+W.mid[2]+W.bad[2];return all?kw*d/all:null};
+    var row=function(z){var w=W[z],a=w[0]||1;return "<tr><td><b style='color:"+ZC[z]+"'>■</b> "+ZN[z]+"</td><td style='text-align:right'>"+py(AO[z])+"</td><td style='text-align:right'>"+(w[0]?"−"+pc(w[1]/a):"-")+"</td><td style='text-align:right'>"+(w[0]?pc(w[2]/a):"-")+"</td><td style='text-align:right'><b>"+(w[0]?Math.round(w[3]/a*100):"-")+"</b></td></tr>"};
+    var k1=kwOf(["good","mid"]),k2=kwOf(["good","mid","bad"]),bad=AO.bad/(okA||1);
+    var msg=!okA?"설치 가능한 땅이 없어 발전 조건은 참고만 하세요.":bad>=0.5?"설치 가능한 땅의 "+pc(bad)+"가 「불리」(북향·산 그림자·급경사)입니다. 허가가 되더라도 발전량 대비 공사비가 커서 사업성은 낮게 보는 게 맞습니다.":bad>=0.2?"설치 가능한 땅 중 「불리」 구역이 "+pc(bad)+" 있습니다. 그 구역을 빼고 유리·보통 구역만 하는 안을 같이 검토하세요.":"설치 가능한 땅 대부분이 발전에 무난한 조건입니다.";
+    var h="<p style='font-weight:700;margin:6px 0'>"+msg+"</p><div style='display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start'><div><canvas id='sunCv' style='width:340px;max-width:100%;border-radius:8px;display:block;background:#dfe5dc'></canvas><span style='font-size:12px;opacity:.85'><b style='color:#2e9e4f'>■</b> 유리 <b style='color:#f0b400'>■</b> 보통 <b style='color:#e3242b'>■</b> 불리 · 흐리게 = 설치 불가로 이미 빠진 땅</span></div>"+
+      "<div style='flex:1;min-width:260px'><table class='sumt' style='width:100%;font-size:14px'><tr><th>구역</th><th>설치 가능 면적</th><th>산 그림자<br>손실</th><th>배치 밀도<br>(평지=100%)</th><th>발전 지수<br>(평지=100)</th></tr>"+row("good")+row("mid")+row("bad")+"</table>"+
+      (k1!=null&&k2!=null&&AO.bad>0?"<p style='margin:8px 0 0'>· 유리+보통만 하면 약 <b>"+py(AO.good+AO.mid)+" · 약 "+Math.round(k1).toLocaleString()+"kW</b><br>· 불리까지 다 하면 약 "+py(okA)+" · 약 "+Math.round(k2).toLocaleString()+"kW</p>":"")+
+      "<p class='sub' style='margin:8px 0 0'>· 산 그림자 손실: 주변 2km 지형에 해가 가려지는 비율(직사광 기준, 매달 21일 30분 간격).<br>· 배치 밀도: 북향 비탈은 그림자가 길어 줄 간격을 넓혀야 해서 같은 땅에 모듈이 덜 들어감(남향은 반대).<br>· 발전 지수 = (1 − 0.65×그림자 손실) × 배치 밀도, 평지·그늘 없음 = 100.<br>· 기준: 불리 = 그림자 손실 12% 초과·배치 밀도 80% 미만·경사 25° 이상 중 하나, 유리 = 손실 5% 미만·밀도 95% 이상·경사 15° 미만. [추정] 공개 표고(약 30m)로 계산한 비교용 값이며, 실제 발전량은 발전량 시뮬레이션으로 확인.</p></div></div>";
+    $("sunBody").innerHTML=h;
+    /* 지도: 위성사진 + 구역 색 */
+    var cv=$("sunCv"),sh=D.shift||{dx:0,dy:0},B=D.B,Wd=340;
+    var mx=function(lon,z){return (lon+180)/360*Math.pow(2,z)*256},my=function(lat,z){var r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)*256};
+    var lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v){lo0=Math.min(lo0,v[0]);lo1=Math.max(lo1,v[0]);la0=Math.min(la0,v[1]);la1=Math.max(la1,v[1])})})});
+    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var z=19;while(z>12&&(mx(lo1,z)-mx(lo0,z))>Wd*0.86)z--;
+    var cx=(mx(lo0,z)+mx(lo1,z))/2,cy=(my(la0,z)+my(la1,z))/2,Hh=Math.max(200,Math.min(340,(my(la0,z)-my(la1,z))/0.86)),ox=cx-Wd/2,oy=cy-Hh/2,jobs=[];
+    for(var tx=Math.floor(ox/256);tx<=Math.floor((ox+Wd)/256);tx++)for(var ty=Math.floor(oy/256);ty<=Math.floor((oy+Hh)/256);ty++)jobs.push({x:tx,y:ty,p:mmTile(z,tx,ty)});
+    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){var R2=2;cv.width=Wd*R2;cv.height=Hh*R2;cv.style.height=Math.round(Hh)+"px";var g=cv.getContext("2d");g.scale(R2,R2);g.fillStyle="#c9d3c4";g.fillRect(0,0,Wd,Hh);
+      imgs.forEach(function(im,i){if(im)g.drawImage(im,jobs[i].x*256-ox,jobs[i].y*256-oy,256,256)});
+      var P2=function(lon,lat){return [mx(lon+sh.dx,z)-ox,my(lat+sh.dy,z)-oy]};
+      g.save();g.beginPath();g.rect(0,0,Wd,Hh);D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v,i){var a=P2(v[0],v[1]);i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1])});g.closePath()})});g.fillStyle="rgba(0,0,0,.35)";g.fill("evenodd");g.restore();
+      D.cells.forEach(function(c){var zz=cellZ.get(c);if(!zz)return;var a=P2(B[0]+c.ix*D.dlon,B[1]+(c.iy+1)*D.dlat),b=P2(B[0]+(c.ix+1)*D.dlon,B[1]+c.iy*D.dlat);g.globalAlpha=c.no?0.18:0.6;g.fillStyle=ZC[zz];g.fillRect(a[0],a[1],b[0]-a[0]+0.4,b[1]-a[1]+0.4)});g.globalAlpha=1;
+      g.strokeStyle="#ffd400";g.lineWidth=2;D.P.forEach(function(p){p.rings.forEach(function(q){g.beginPath();q.r.forEach(function(v,i){var a=P2(v[0],v[1]);i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1])});g.closePath();g.stroke()})});
+      g.fillStyle="rgba(255,255,255,.9)";g.fillRect(Wd-26,4,22,20);g.fillStyle="#111";g.font="bold 11px sans-serif";g.textAlign="center";g.fillText("N↑",Wd-15,18)})}
   function boss(tiny){var S=J.sum,T=S.total||1,py=function(a){return Math.round(a/3.3058).toLocaleString()+"평"},pc=function(a){return Math.round(a/T*100)+"%"};
     var b=S.slope&&S.slope.bins||[],st=b.slice(3).reduce(function(a,x){return a+x},0),stP=S.slope&&S.slope.total?st/S.slope.total:0;
     var M=[[/^생태자연도 1등급/,"환경부가 가장 보전 가치가 높은 자연으로 지정한 땅입니다(생태자연도 1등급). 원칙적으로 개발이 안 됩니다."],
