@@ -24,7 +24,15 @@ async def main():
         pg = await br.new_page(viewport={"width": 1200, "height": 900})
         logs = []
         pg.on("console", lambda m: logs.append(m.type + ": " + m.text[:300]))
+        errs = []
+        pg.on("pageerror", lambda e: errs.append("PAGEERR " + str(e)[:300]))
+        reqf = []
+        pg.on("requestfailed", lambda r: reqf.append(r.url[:120] + " " + (r.failure or "")))
         await pg.goto(URL, wait_until="networkidle", timeout=90000)
+        await pg.wait_for_timeout(3000)
+        print("PAGEERRS", errs[:10]); print("REQFAIL", reqf[:15])
+        hosts = await pg.evaluate("""async ()=>{const o={};for(const u of ["https://www.vworld.kr/","https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=x&format=json","https://map.vworld.kr/","https://xdworld.vworld.kr/"]){try{const r=await fetch(u,{mode:"no-cors"});o[u]="ok "+r.type}catch(e){o[u]=String(e)}}return o}""")
+        print("HOSTS", hosts)
         await pg.wait_for_function("!!(window.Screen && window.Screen.run && window.BFGeo)", timeout=60000)
         diag = await pg.evaluate("""async (a)=>{const o={};try{const f=await BFGeo.findParcel(a);o.find=JSON.stringify(f).slice(0,300)}catch(e){o.findErr=String(e&&e.message||e).slice(0,400)}
           try{const r=await fetch("https://api.vworld.kr/req/search?service=search&request=search&version=2.0&query="+encodeURIComponent(a)+"&type=address&category=parcel&format=json&key="+BFGeo.getKey());o.vw=r.status+" "+(await r.text()).slice(0,300)}catch(e){o.vwErr=String(e)}
