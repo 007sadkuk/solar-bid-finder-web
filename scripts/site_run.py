@@ -25,7 +25,7 @@ async def main():
         logs = []
         pg.on("console", lambda m: logs.append(m.type + ": " + m.text[:300]))
         await pg.goto(URL, wait_until="networkidle", timeout=90000)
-        await pg.wait_for_function("window.Screen && Screen.run", timeout=60000)
+        await pg.wait_for_function("!!(window.Screen && window.Screen.run && window.BFGeo)", timeout=60000)
         res = await pg.evaluate(JS_RUN, ADDRS)
         json.dump(res, open(f"{OUT}/result.json", "w"), ensure_ascii=False)
         # 위성 타일(z19) — 필지 범위 + 여유 60m
