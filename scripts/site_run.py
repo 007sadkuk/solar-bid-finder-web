@@ -26,7 +26,16 @@ async def main():
         pg.on("console", lambda m: logs.append(m.type + ": " + m.text[:300]))
         await pg.goto(URL, wait_until="networkidle", timeout=90000)
         await pg.wait_for_function("!!(window.Screen && window.Screen.run && window.BFGeo)", timeout=60000)
-        res = await pg.evaluate(JS_RUN, ADDRS)
+        diag = await pg.evaluate("""async (a)=>{const o={};try{const f=await BFGeo.findParcel(a);o.find=JSON.stringify(f).slice(0,300)}catch(e){o.findErr=String(e&&e.message||e).slice(0,400)}
+          try{const r=await fetch("https://api.vworld.kr/req/search?service=search&request=search&version=2.0&query="+encodeURIComponent(a)+"&type=address&category=parcel&format=json&key="+BFGeo.getKey());o.vw=r.status+" "+(await r.text()).slice(0,300)}catch(e){o.vwErr=String(e)}
+          try{const r=await fetch("https://api.vworld.kr/req/search?service=search&request=search&version=2.0&query="+encodeURIComponent(a)+"&type=address&category=parcel&format=jsonp&callback=cb&key="+BFGeo.getKey());o.vwp=r.status+" "+(await r.text()).slice(0,200)}catch(e){o.vwpErr=String(e)}
+          return o}""", ADDRS[0])
+        print("DIAG", json.dumps(diag, ensure_ascii=False))
+        open(f"{OUT}/diag.json", "w").write(json.dumps(diag, ensure_ascii=False))
+        try:
+            res = await pg.evaluate(JS_RUN, ADDRS)
+        except Exception as e:
+            open(f"{OUT}/console.txt", "w").write("\n".join(logs)); print("CONSOLE", "\n".join(logs[-30:])); raise
         json.dump(res, open(f"{OUT}/result.json", "w"), ensure_ascii=False)
         # 위성 타일(z19) — 필지 범위 + 여유 60m
         lo = [v[0] for P in res["P"] for r in P["rings"] for v in r]; la = [v[1] for P in res["P"] for r in P["rings"] for v in r]
