@@ -168,7 +168,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script src="ldet.js?v=20261119a"></script>
-<script src="screen.js?v=20261207a"></script>
+<script src="screen.js?v=20261208b"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -383,6 +383,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       [/^국토환경성평가 1등급/,"국토환경성평가 1등급 땅입니다. 환경적으로 가장 보전 가치가 높은 등급이라, 환경청 협의에서 개발을 피하라는 의견이 나오는 등급입니다."],
       [/^생태자연도 2등급/,"숲 상태가 좋은 산입니다. 자연적으로 자란 숲이라 환경부 기준상 보전할 숲으로 분류돼 있어, 환경청이 태양광을 허가하지 않습니다."],
       [/^경사 15/,"가파른 산입니다. 경사 15도가 넘는 숲은 환경청 기준상 태양광을 피해야 하는 땅입니다. 깎아서 평평하게 만들어도 허가는 원래 땅의 경사로 판단합니다."],
+      [/^도시계획시설\(/,"도시계획시설(도로·하천·공원 등) 자리입니다. 국토계획법상 도시계획시설 부지에는 그 시설 말고 다른 시설(태양광)을 원칙적으로 놓을 수 없습니다(아직 공사 안 한 미집행 시설 포함). 범위는 브이월드 도시계획 공식 도면 기준입니다."],
+      [/걸친 부분\(공식 도면\)$/,"법으로 개발이 막힌 구역(개발제한·상수원·습지·보호구역 등)에 걸친 부분입니다. 범위는 브이월드 공식 도면 기준입니다."],
       [/^직접 뺀 구역/,"사업부지에서 직접 뺀 구역입니다(경사 센 곳 등 — 법으로 막힌 곳은 아니고, 이 부분을 빼고 신청한다고 보고 계산)."],
       [/맞추려 뺀 가파른 구간/,"평균경사 기준을 맞추려고 가장 가파른 칸부터 뺀 구간입니다(이 부분을 빼고 신청한다고 보고 계산)."],
       [/^산지 평균경사도/,"산 전체 평균 경사가 15도를 넘어 산지 허가 기준(산지관리법)에 맞지 않습니다. 깎아서 평평하게 만들어도 허가는 원래 땅의 경사로 판단합니다."],
@@ -397,7 +399,11 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var mm=function(pred,col){try{var C=D.cells;if(!C||!C.length||!C.some(pred))return "";window._MM=window._MM||{};var k="mm"+Math.random().toString(36).slice(2,8);window._MM[k]={pred:pred,col:col||"#e3242b"};clearTimeout(window._MMT);window._MMT=setTimeout(mmDraw,30);
       return "<br><canvas data-mmk='"+k+"' style='width:300px;max-width:100%;border-radius:8px;margin:6px 0 2px;display:block;background:#dfe5dc'></canvas><span style='font-size:12px;opacity:.85'><b style='color:"+(col||"#e3242b")+"'>■</b> 이 이유로 빠지는 범위 · <b style='color:#ffd400'>□</b> 필지 경계</span>"}catch(e){return ""}};
     var why=(S.why||[]).filter(function(w){return w[1]>=T*0.03}).slice(0,3),seen={},L=[];
-    if(S.verdict==="확인 필요")L.push("<b>판정 보류</b> — 생태자연도 자료를 받지 못했습니다(공공데이터포털 생태자연도 서비스가 응답하지 않음). 입지회피 1순위인 생태자연도 1·2등급 여부가 빠진 상태라, 나머지 항목만 본 결과는 「"+esc(S.verdict0||"-")+"」입니다. 잠시 뒤 다시 검토하거나 에코뱅크(생태자연도)에서 직접 확인하세요.");
+    try{var zl=[];(D.P||[]).forEach(function(p,i){var zi=(D.zgInfo&&D.zgInfo[i])||[],ip=(D.infPart&&D.infPart[i])||[];
+      zi.forEach(function(z){if(z.cut)zl.push(esc(p.jibun)+" "+esc(z.name)+(z.kind.indexOf("도시계획시설")===0?"(도시계획시설)":"")+" — <b>자동으로 뺌 약 "+z.a.toLocaleString()+"㎡</b>(공식 도면)");else zl.push(esc(p.jibun)+" "+esc(z.name)+" — 도면상 약 "+z.a.toLocaleString()+"㎡ 겹치지만 토지이용계획에는 표시 없음 → <b>확인 필요</b>(빼지 않음)")});
+      ip.forEach(function(nm){var same=zi.filter(function(z){return z.cut&&nm.replace(/구역$/,"").indexOf(z.name.replace(/\(.*\)/,""))===0});zl.push(esc(p.jibun)+" "+esc(nm)+" 일부 걸침 — "+(same.length?"같은 이름의 "+esc(same[0].name)+" 시설 범위는 자동으로 뺐고, "+esc(nm)+" 경계는 보통 이와 같지만 공개 도면이 없어 <b>확인 필요</b>":"<b>경계 자료 없음 → 확인 필요</b>"+(typeof ZCUT!=="undefined"?"(지도 아래 「걸친 범위 빼기」에 토지이음 확인도면을 넣으면 반영)":"(토지이음 확인도면으로 확인)")))})});
+      if(zl.length)L.push("<b>걸쳐 있는 규제 구역</b><br>· "+zl.join("<br>· "))}catch(_){}
+    if(S.verdict==="확인 필요")L.push("<b>판정 보류</b> — "+[S.ecoErr?"생태자연도 자료를 받지 못했습니다(공공데이터포털 생태자연도 서비스 응답 없음, 입지회피 1순위 항목)":"",S.zgErr?"규제 구역 도면을 받지 못했습니다("+esc(S.zgErr.join(", "))+")":""].filter(Boolean).join(" · ")+". 나머지 항목만 보면 「"+esc(S.verdict0||"-")+"」입니다. 잠시 뒤 다시 검토하세요.");
     why.forEach(function(w){var m=M.filter(function(x){return x[0].test(w[0])})[0],t=m?m[1]:w[0]+" — 법이나 기준으로 설치가 막힌 곳입니다.";var sl=/^경사 15/.test(w[0]);if(seen[t])return;seen[t]=1;var re=m?m[0]:null;L.push(t+" (땅의 "+(sl&&stP?Math.round(stP*100)+"%가 경사 15도 이상":pc(w[1])+")"+"").replace(/\)$/,"")+")"+mm(function(c){return c.no&&(re?re.test(c.no):c.no===w[0])}))});
     var SL=S.steepLeft||0,SB=S.steepLeftBins||[0,0,0];if(SL>=T*0.05){var hasSan=why.some(function(w){return /^경사 15|^산지 평균/.test(w[0])});L.push((hasSan?"산(임야)은 경사 15도 기준(산지관리법·환경청 지침)으로 이미 뺐습니다. ":"")+"남은 땅 중 숲이 아닌 곳(과수원·밭·논 등) "+py(SL)+"이 경사 15도 이상입니다(15~20도 "+py(SB[0])+" · 20~25도 "+py(SB[1])+" · 25도 이상 "+py(SB[2])+"). 15도 기준은 산에만 적용되고, 과수원·밭·논은 시·군 조례의 개발행위허가 경사 기준을 따릅니다. "+(S.ord?S.ord.src+"는 개발 부지의 평균 경사도가 "+S.ord.deg+"도 이상이면 허가하지 않습니다(도시계획위원회 심의 시 예외). 이 땅의 평균 경사는 약 "+(S.ord.mean!=null?S.ord.mean.toFixed(1):"?")+"도로 "+(S.ord.ok?"기준 미만이라 경사 때문에 허가가 막히지는 않습니다. ":"기준 이상이라 원칙적으로 허가 대상이 아닙니다. ")+S.ord.jichim+". ":((R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]?(R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]+". ":"이 시·군의 경사 기준은 아직 확인하지 못했습니다. "))+(S.ord&&S.ord.ok||!S.ord&&(R.ordNone||{})[String(D.P[0].pnu).slice(0,5)]?(!S.ord?"그래서 경사 때문에 허가가 막히지는 않는 것으로 봤습니다. ":""):"그래서 「조건부」로 봤습니다. ")+"다만 경사가 커서 깎고 메우는 토목비가 많이 들어 사업성이 떨어질 수 있습니다."+(S.ord&&S.ord.ok&&(S.cau||0)>=3.3?" 그중 산림과 붙은 20도 이상 경작지 "+py(S.cau)+"은 환경청 지침상 「신중검토」 대상이라 협의 결과에 따라 달라집니다(지도 노란색).":""))}
     else if(stP>=0.3&&!why.some(function(w){return /^경사 15|^산지 평균/.test(w[0])}))L.push(D.P.some(function(p){return p.jcode==="임"})||(S.slope&&S.slope.mAll!=null)?"땅의 "+Math.round(stP*100)+"%가 경사 15도 이상으로 가파릅니다(산 부분은 위 이유에 이미 포함).":"참고: 땅의 "+Math.round(stP*100)+"%가 경사 15도 이상이지만 산(임야)이 아니라 환경청 15도 기준은 해당 없습니다. 경사 때문에 뺀 땅은 없습니다"+(S.ord&&S.ord.deg?"(시·군 조례 "+S.ord.deg+"° 기준은 평균 "+(S.ord.mean!=null?S.ord.mean.toFixed(1):"?")+"°로 "+(S.ord.ok?"충족":"초과")+")":"")+".");

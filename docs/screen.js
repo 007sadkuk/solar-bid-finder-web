@@ -161,6 +161,11 @@
     var nbP = allFeatures("LP_PA_CBND_BUBUN", pad(B, 25), 2);
     var agP = allFeatures("LT_C_AGRIXUE101", B, 2).then(function (f) { return { f: f }; }).catch(function (e) { return { err: e.message }; });
     var bldP = allFeatures("LT_C_SPBD", pad(Breal, R.houses.far + 20), 3);
+    /* 경계 도면이 있는 규제 구역(도시계획시설·법정 보호구역 등): 토지이용계획에 '일부 걸침'으로만 나오는 구역의 실제 범위 */
+    var ZG_L = [["LT_C_UPISUQ151", "도시계획시설(도로)"], ["LT_C_UPISUQ152", "도시계획시설(교통)"], ["LT_C_UPISUQ153", "도시계획시설(공간)"], ["LT_C_UPISUQ154", "도시계획시설(유통공급)"], ["LT_C_UPISUQ155", "도시계획시설(공공문화체육)"], ["LT_C_UPISUQ156", "도시계획시설(방재)"], ["LT_C_UPISUQ157", "도시계획시설(보건위생)"], ["LT_C_UPISUQ158", "도시계획시설(환경기초)"], ["LT_C_UPISUQ159", "도시계획시설(기타기반)"],
+      ["LT_C_UD801", "개발제한구역", /개발제한/], ["LT_C_UM710", "상수원보호구역", /상수원보호/], ["LT_C_UM901", "습지보호지역", /습지보호/], ["LT_C_UM221", "야생생물보호구역", /야생생물|야생동식물/], ["LT_C_UF901", "백두대간보호지역", /백두대간/], ["LT_C_UF151", "산림보호구역", /산림보호구역/], ["LT_C_UO301", "국가유산 보호구역", /국가유산|문화유산|문화재|역사문화환경/]];
+    var zgP = Promise.all(ZG_L.map(function (L) { return Promise.race([BFGeo.vwData(L[0], { geomFilter: "BOX(" + pad(B, 5).join(",") + ")", size: "100" }).then(function (q) { if (!q || (q.status !== "OK" && q.status !== "NOT_FOUND")) throw new Error(q && q.error ? q.error : "응답 " + (q && q.status)); return { L: L, f: q.features || [], trunc: (q.features || []).length >= 100 }; }),
+      new Promise(function (_, rej) { setTimeout(function () { rej(new Error("시간 초과")); }, 15000); })]).catch(function (e) { return { L: L, err: e.message || String(e) }; }); }));
     var zr = await zoneP, ned = await nedP, eco = await ecoP, demErr = await demP, nb = await nbP, bld = await bldP, vtn = await vtnP;
     // 한전 계통 여유용량: 오래 걸리는 Apps Script 중계라 다른 계산과 동시에 진행
     var gridP = (async function () {
@@ -244,6 +249,17 @@
     }
     // 칸 면적: 필지마다 실제 면적에 맞춤
     P.forEach(function (p, i) { var n = cells.filter(function (c) { return c.p === i; }).length; p.cellA = n ? p.area / n : 0; p.n = n; });
+    /* 규제 구역 도면과 칸 겹치기: 그 필지의 토지이용계획에 같은 구역이 '포함·일부 걸침'으로 나올 때만 뺌(옆 필지 도면이 경계에서 살짝 겹치는 것은 무시) */
+    var zgR = await zgP, zgErr = [], ZG = [];
+    zgR.forEach(function (x) { if (x.err) { zgErr.push(x.L[1] + "(" + x.err + ")"); return; } if (x.trunc) zgErr.push(x.L[1] + "(자료가 많아 일부만 받음)");
+      x.f.forEach(function (f) { var pr = f.properties || {}, nm = String(pr.dgm_nm || pr.uname || pr.atr_nam || x.L[1]).trim(); polys(f.geometry).forEach(function (r) { ZG.push({ L: x.L, name: nm, r: r, b: bbox(r) }); }); }); });
+    var nk = function (t) { return String(t || "").replace(/\(.*?\)|\s/g, ""); };
+    var gate = function (p, z) { return (p.ned || []).some(function (x) { if (!x || (x[1] !== "1" && x[1] !== "2")) return false; if (z.L[2]) return z.L[2].test(x[0]); var a = nk(x[0]), b = nk(z.name); return !!a && !!b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0); }); };
+    var zgInfo = {}, zgA = {};
+    if (ZG.length) cells.forEach(function (c) { var q = [B[0] + (c.ix + 0.5) * dlon, B[1] + (c.iy + 0.5) * dlat];
+      for (var zi = 0; zi < ZG.length; zi++) { var z = ZG[zi]; if (!inB(q, z.b) || !pip(q, z.r)) continue; var p = P[c.p], key = c.p + "|" + z.L[1] + "|" + z.name, ok = gate(p, z);
+        zgA[key] = (zgA[key] || { p: c.p, kind: z.L[1], name: z.name, a: 0, gated: ok }); zgA[key].a += p.cellA; if (ok) { c.zc = z.L[2] ? z.L[1] + " 걸친 부분(공식 도면)" : "도시계획시설(" + z.name + ") 자리(공식 도면)"; c.zk = key; break; } } });
+    Object.keys(zgA).forEach(function (k) { var o = zgA[k]; if (o.gated && o.a < 5) { cells.forEach(function (c) { if (c.zk === k) { c.zc = null; c.zk = null; } }); return; } (zgInfo[o.p] = zgInfo[o.p] || []).push({ kind: o.kind, name: o.name, a: Math.round(o.a), cut: o.gated }); });
     // 산림청 10m 경사·산사태위험등급으로 덮어쓰기(실패하면 위 표고 계산값 유지)
     var fsErr = null, fsN = 0;
     try { var p5181 = cells.map(function (c) { var rx = B[0] + (c.ix + 0.5) * dlon + dx, ry = B[1] + (c.iy + 0.5) * dlat + dy, t = tm5186(rx, ry); return [t[0], t[1] - 100000]; });
@@ -320,7 +336,7 @@
       acc.list = Object.keys(seen).map(function (k) { return seen[k]; }); acc.list.sort(function (a, b) { return b.w - a.w; }); acc.ok = true; } catch (e) { acc.err = e.message; }
     var _hb = await bldUseP, bldUse = _hb.bldUse; houses = _hb.houses;
     prog("판정하고 있습니다", 95);
-    return { at: new Date(), P: P, miss: miss, B: B, step: step, dlon: dlon, dlat: dlat, nx: nx, ny: ny, cells: cells, shift: SH, kx: kx, ky: ky,
+    return { at: new Date(), P: P, miss: miss, B: B, step: step, dlon: dlon, dlat: dlat, nx: nx, ny: ny, cells: cells, shift: SH, kx: kx, ky: ky, zgInfo: zgInfo, zgErr: zgErr,
       fsErr: fsErr, fsN: fsN, agriOK: !agR.err, sanji: sanji, kei: kei, acc: acc, grid: grid, vlab: vlab, vtn: vtn.err ? { err: vtn.err } : { ok: true, n: vtn.f.length, keys: vtn.f[0] ? Object.keys(vtn.f[0].o) : [] }, ridge: ridge, sgg: P[0].pnu.slice(0, 5), eco: eco.err ? { err: eco.err } : { ok: true, n: eco.f.length, attrs: eco.attrs, extra: eco.f.some(function (f) { return !!f.x; }) }, bldUse: bldUse, demErr: demErr, zones: zones, roads: roads, forestNb: forestNb, waterNb: waterNb, houses: houses };
   }
 
@@ -598,6 +614,7 @@
     D.cells.forEach(function (c) { var r = null;
       if (infP[c.p]) r = infP[c.p];
       else if (legalI[c.p]) r = legalI[c.p];
+      else if (c.zc) r = c.zc;
       else if (agCell[c.p] && c.ag === "농업진흥구역") r = "농업진흥구역";
       else if (sjCell[c.p] && c.sj === 1) r = "공익용산지";
       else if (c.e === "1") r = "생태자연도 1등급";
@@ -665,7 +682,8 @@
     var partL = uniq([].concat.apply([], Object.keys(partN).map(function (k) { return partN[k]; })));
     if (partL.length && verdict === "가능") verdict = "일부 가능";
     // 핵심 자료(생태자연도)를 못 받았으면 "가능" 계열 판정을 내지 않고 "확인 필요"로 보류(받았다면 나왔을 판정은 verdict0)
-    var verdict0 = verdict; if (!ecoOK && verdict !== "불가") verdict = "확인 필요";
+    var zgFail = !!(D.zgErr && D.zgErr.length);
+    var verdict0 = verdict; if ((!ecoOK || zgFail) && verdict !== "불가") verdict = "확인 필요";
     if (partL.length) cond.unshift(partL.join("·") + "에 일부가 걸침(" + uniq(Object.keys(partN).map(function (k) { return P[k].jibun; })).join(", ") + ") — 걸친 부분은 법으로 설치 불가. 공개 경계 도면이 없어 몇 ㎡인지는 자동 계산 못 함 → 토지이음 확인도면이나 시군 산림·담당 부서로 범위 확인. 설치 가능 면적은 이 부분을 빼기 전 값");
     if (miss.length) cond.unshift("자료 조회 실패: " + miss.join(", ") + " — 다시 실행하거나 직접 확인");
     var gridTxt = gbest ? "한전 공개자료상 여유 " + Math.round(gbest.f).toLocaleString() + "kW (" + gbest.r.sub + " 변전소 · " + gbest.r.dl + " 선로" + (GR.level !== "지번" ? ", " + GR.level + " 단위" : "") + ") — 참고값, 실제 접속 가능 여부는 한전 문의" : "한전 여유용량: 공개자료 조회 못 함 — 한전 문의";
@@ -693,7 +711,7 @@
     if (ordS && ordS.setbackOrd && !village) cond.push(ordS.name + " 조례 이격 기준(원문): " + ordS.setbackOrd + " — 재생에너지법 제27조의3·시행령 제27조의3(시행 2026.11.17, 법제처 원문 확인): 태양광은 주거지 이격만 둘 수 있고(조례로 최대 200m, 그 거리 안 주택이 조례 호수(최소 5호) 미만이면 미적용), 도로 이격은 둘 수 없음. 예외 지역(국가유산 보존지역·보호구역, 생태·경관보전지역, 관광지·관광단지, 자연취락지구)은 조례 그대로. 조례가 아직 개정 전이면 허가부서가 어느 기준을 쓰는지 확인");
     if (steepFarm >= 1 && !ordOK) cond.push("경사 15° 이상인 땅 " + Math.round(steepFarm).toLocaleString() + "㎡: 환경청 회피 대상은 아니지만 시·군 조례의 개발행위허가 경사 기준(시군마다 다름)을 확인하기 전까지 신중검토로 분류 — 시·군 허가부서에 기준 경사도 확인");
     var cauBy = { k1: 0, k2: 0, ord: 0 }; D.cells.forEach(function (c) { if (!c.no && c.st === 1 && c.cw && cauBy[c.cw] !== undefined) cauBy[c.cw] += P[c.p].cellA; });
-    var sum = { seiaGate: GATE, restM: wmean(D.cells.filter(function (c) { return !c.no && c.s !== null; })), userCut: Math.round(cutA), carve: carve, dis: disInfo, whyAlso: Object.keys(alsoL).map(function (k) { return k + " (" + alsoL[k].join(", ") + ")"; }), cau: Math.round(cauA), cauBy: { k1: Math.round(cauBy.k1), k2: Math.round(cauBy.k2), ord: Math.round(cauBy.ord) }, steepAll: Math.round(steepAll), steepLeft: Math.round(steepFarm), steepLeftBins: sfb.map(Math.round), ord: ordS ? { name: ordS.name, deg: ordS.deg, src: ordS.src, rule: ordS.rule, jichim: ordS.jichim, setbackOrd: ordS.setbackOrd, mean: siteM, ok: ordOK, over: Math.round(ordOver) } : null, conf: cf, grid: gridTxt, verdict: verdict, verdict0: verdict0, ecoErr: ecoOK ? null : (D.eco.err || "조회 실패"), total: total, ok: ok, no: Math.round(noA), why: Object.keys(why).sort(function (a, b) { return why[b] - why[a]; }).map(function (k) { return [k, Math.round(why[k])]; }), cond: cond, field: field, est: est };
+    var sum = { seiaGate: GATE, restM: wmean(D.cells.filter(function (c) { return !c.no && c.s !== null; })), userCut: Math.round(cutA), carve: carve, dis: disInfo, whyAlso: Object.keys(alsoL).map(function (k) { return k + " (" + alsoL[k].join(", ") + ")"; }), cau: Math.round(cauA), cauBy: { k1: Math.round(cauBy.k1), k2: Math.round(cauBy.k2), ord: Math.round(cauBy.ord) }, steepAll: Math.round(steepAll), steepLeft: Math.round(steepFarm), steepLeftBins: sfb.map(Math.round), ord: ordS ? { name: ordS.name, deg: ordS.deg, src: ordS.src, rule: ordS.rule, jichim: ordS.jichim, setbackOrd: ordS.setbackOrd, mean: siteM, ok: ordOK, over: Math.round(ordOver) } : null, conf: cf, grid: gridTxt, verdict: verdict, verdict0: verdict0, ecoErr: ecoOK ? null : (D.eco.err || "조회 실패"), zgErr: zgFail ? D.zgErr : null, total: total, ok: ok, no: Math.round(noA), why: Object.keys(why).sort(function (a, b) { return why[b] - why[a]; }).map(function (k) { return [k, Math.round(why[k])]; }), cond: cond, field: field, est: est };
     var kA = [0, 0, 0, 0, 0], kN = 0; D.cells.forEach(function (c) { var a = P[c.p].cellA; if (c.kg) kA[c.kg - 1] += a; else kN += a; });
     rep.kei = D.kei && D.kei.ok ? { a: kA.map(Math.round), none: Math.round(kN) } : null;
     sum.slope = rep.slope;
@@ -754,6 +772,7 @@
     cells.forEach(function (c) { c.p = re[c.p]; }); P2 = P3;
     var ix = {}; Object.keys(map).forEach(function (i) { if (re[map[i]] !== undefined) ix[i] = re[map[i]]; });
     var D2 = Object.assign({}, D0); D2.P = P2;
+    if (D0.zgInfo) { D2.zgInfo = {}; Object.keys(D0.zgInfo).forEach(function (i) { if (ix[i] !== undefined) D2.zgInfo[ix[i]] = D0.zgInfo[i]; }); }
     if (Array.isArray(D0.roads)) D2.roads = D0.roads.map(function (r) { var t = (r.touch || []).filter(function (x) { return ix[x.i] !== undefined; }).map(function (x) { return Object.assign({}, x, { i: ix[x.i] }); }); return Object.assign({}, r, { touch: t }); }).filter(function (r) { return r.touch.length; });
     if (D0.forestNb) { D2.forestNb = {}; Object.keys(D0.forestNb).forEach(function (i) { if (ix[i] !== undefined) D2.forestNb[ix[i]] = D0.forestNb[i]; }); } D2.cells = cells; D2.site = { rings: site.map(cl), fullArea: D0.P.reduce(function (s, p) { return s + p.area; }, 0), area: P2.reduce(function (s, p) { return s + p.area; }, 0), dropped: D0.P.length - P2.length };
     return D2;
