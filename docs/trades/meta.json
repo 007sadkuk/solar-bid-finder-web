@@ -1,11 +1,10 @@
 {
  "source": "https://apis.data.go.kr/1613000/RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade",
- "run_at": "2026-12-07 10:14",
+ "run_at": "2026-12-08 15:27",
  "errors": [
-  "27260 202612: <urlopen error _ssl.c:994: The handshake operation timed out>",
-  "47111 202612: <urlopen error _ssl.c:994: The handshake operation timed out>",
-  "47210 202611: <urlopen error _ssl.c:994: The handshake operation timed out>",
-  "47900 202610: <urlopen error _ssl.c:994: The handshake operation timed out>"
+  "27230 202612: <urlopen error _ssl.c:994: The handshake operation timed out>",
+  "47150 202610: <urlopen error _ssl.c:994: The handshake operation timed out>",
+  "47750 202610: <urlopen error _ssl.c:994: The handshake operation timed out>"
  ],
  "calls": 96,
  "keys": [
