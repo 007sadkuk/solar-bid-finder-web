@@ -127,22 +127,20 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
     h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>"+n(O.ok)+"㎡ ("+pct(O.ok)+"%)</b> 설치 가능 → "+(LY?"<b>약 "+n(LY.kwp,1)+"kWp</b> ("+Math.round(LY.kw*1000)+"Wp × "+n(LY.mods)+"장, 세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°·경계 "+LY.set+"m 이격)":"배치 미계산")+"</p>";
     h+="<table><tr><th>지번</th><th>지목</th><th>면적</th></tr>"+P.map(function(p){return "<tr><td>"+esc(p.jibun)+"</td><td>"+esc(p.jimok)+"</td><td class='r'>"+n(p.area)+"㎡</td></tr>"}).join("")+"<tr><th colspan='2'>합계 · "+esc(zoneShort||"")+"</th><th class='r'>"+n(O.total)+"㎡</th></tr></table>";
     if(whyL.length)h+="<p class='a n'>설치에서 뺀 구간: "+esc(whyL.join(", "))+"</p>";h+="</div>";
-    /* 2 */
-    var G=C.grid;h+="<div class='q'><h2><span>2.</span> 한전 계통 접속 비용</h2><p class='a'>"+(G?"접속 거리 "+n(G.m)+"m("+(G.air?"공중":"지중")+") → <b>약 "+won(G.g)+"</b> (부가세 별도, 포함 약 "+won(G.g*1.1)+")<br><span class='n'>기본 "+n(G.kw)+"kW × "+(G.air?"24,000":"50,000")+"원 = "+won(G.base)+" + 거리 ("+n(G.m)+"−"+(G.air?200:50)+")m × "+n(G.up||(G.air?53000:137000))+"원"+(G.own?"(실공사비 단가)":"")+" = "+won(G.dist)+"</span>":"접속 거리 미입력 — 한전 지사 문의")+"</p>";
-    h+="<p class='a n'>"+(G&&G.own?"거리분은 직접 넣은 실공사비 단가 기준. ":"한전 표준시설부담금(전기공급약관 별표4, 1MW 이하). ")+" 거리는 가장 가까운 22.9kV 전주까지 직선거리로 한전이 정함."+(G&&G.kw>1000?" ⚠ 1MW 초과는 한전 설계 실비.":"")+" 여유용량: "+esc(String(O.grid||"한전 문의").replace(/^한전 여유용량:\s*/,""))+"</p></div>";
+    var G=null;
     /* 3 */
-    h+="<div class='q'><h2><span>3.</span> 부담금(대체산림자원조성비 · 농지보전부담금)</h2><ul>";
+    h+="<div class='q'><h2><span>2.</span> 부담금(대체산림자원조성비 · 농지보전부담금)</h2><ul>";
     if(C.forest)h+="<li>대체산림자원조성비 <b>약 "+won(C.forest.sum)+"</b> <span class='n'>— "+esc((C.forest.lines||[]).join(" · "))+" (2026년 산림청 고시)</span></li>";
     if(C.farm)h+="<li>농지보전부담금 <b>"+esc(C.farm)+"</b> <span class='n'>— "+esc(C.farmD||"")+"</span></li>";
     if(!C.forest&&!C.farm)h+="<li>해당 없음(임야·농지 없음)</li>";
-    else h+="<li>합계 <b>약 "+won(C.tot||0)+"</b>"+(G?" / 접속비 포함 <b>약 "+won((C.tot||0)+G.g)+"</b>":"")+" <span class='n'>(필지 전체 전용 기준, 실제는 허가 면적)</span></li>";
+    else h+="<li>합계 <b>약 "+won(C.tot||0)+"</b>"+" <span class='n'>(필지 전체 전용 기준, 실제는 허가 면적)</span></li>";
     h+="</ul></div>";
     /* 4 */
     var ex=[];if(R.kei2&&/신중검토/.test(R.kei2.v)&&R.kei2.a)ex.push("★ 국토환경성평가 2등급 "+n(R.kei2.a)+"㎡(부지의 "+pct(R.kei2.a)+"%) — 환경청 협의 신중검토 항목. 설치 금지는 아니나 현황(경작·이용 상태) 소명·보전요소 회피 배치 필요, 협의 결과에 따라 그 구간이 빠질 수 있음");
     rows.forEach(function(r){if(!r[3]&&!/한전/.test(r[0]))ex.push(r[0]+": "+r[1])});
     var all0=ex.concat(checks.filter(function(c){return !ex.some(function(e){return e.indexOf(c.split(" ")[0])>=0})}));
     var all=all0.filter(function(x){return /^★/.test(x)||(x.match(/\(/g)||[]).length===(x.match(/\)/g)||[]).length});
-    h+="<div class='q'><h2><span>4.</span> 기타 예상되는 문제·확인 사항</h2><ul>"+(all.length?all.slice(0,9).map(function(x){return "<li>"+(/^★/.test(x)?"<b>"+esc(x.slice(2))+"</b>":esc(x))+"</li>"}).join(""):"<li>특별한 사항 없음</li>")+"</ul></div>";
+    h+="<div class='q'><h2><span>3.</span> 기타 예상되는 문제·확인 사항</h2><ul>"+(all.length?all.slice(0,9).map(function(x){return "<li>"+(/^★/.test(x)?"<b>"+esc(x.slice(2))+"</b>":esc(x))+"</li>"}).join(""):"<li>특별한 사항 없음</li>")+"</ul></div>";
     h+="<div class='foot'><span>공공데이터 사전 검토(허가·협의 확정 아님) · 조회 "+esc(O.at)+"</span><span>(주)금호테크닉스</span></div>";
     $("pg").innerHTML=h}
   render(null);mkMap(1400,600).then(render).catch(function(){});
