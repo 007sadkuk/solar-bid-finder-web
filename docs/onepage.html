@@ -128,8 +128,8 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
     h+="<table><tr><th>지번</th><th>지목</th><th>면적</th></tr>"+P.map(function(p){return "<tr><td>"+esc(p.jibun)+"</td><td>"+esc(p.jimok)+"</td><td class='r'>"+n(p.area)+"㎡</td></tr>"}).join("")+"<tr><th colspan='2'>합계 · "+esc(zoneShort||"")+"</th><th class='r'>"+n(O.total)+"㎡</th></tr></table>";
     if(whyL.length)h+="<p class='a n'>설치에서 뺀 구간: "+esc(whyL.join(", "))+"</p>";h+="</div>";
     /* 2 */
-    var G=C.grid;h+="<div class='q'><h2><span>2.</span> 한전 계통 접속 비용</h2><p class='a'>"+(G?"접속 거리 "+n(G.m)+"m("+(G.air?"공중":"지중")+") → <b>약 "+won(G.g)+"</b> (부가세 별도, 포함 약 "+won(G.g*1.1)+")<br><span class='n'>기본 "+n(G.kw)+"kW × "+(G.air?"24,000":"50,000")+"원 = "+won(G.base)+" + 거리 ("+n(G.m)+"−"+(G.air?200:50)+")m × "+(G.air?"53,000":"137,000")+"원 = "+won(G.dist)+"</span>":"접속 거리 미입력 — 한전 지사 문의")+"</p>";
-    h+="<p class='a n'>한전 표준시설부담금(전기공급약관 별표4, 1MW 이하). 거리는 가장 가까운 22.9kV 전주까지 직선거리로 한전이 정함."+(G&&G.kw>1000?" ⚠ 1MW 초과는 한전 설계 실비.":"")+" 여유용량: "+esc(String(O.grid||"한전 문의").replace(/^한전 여유용량:\s*/,""))+"</p></div>";
+    var G=C.grid;h+="<div class='q'><h2><span>2.</span> 한전 계통 접속 비용</h2><p class='a'>"+(G?"접속 거리 "+n(G.m)+"m("+(G.air?"공중":"지중")+") → <b>약 "+won(G.g)+"</b> (부가세 별도, 포함 약 "+won(G.g*1.1)+")<br><span class='n'>기본 "+n(G.kw)+"kW × "+(G.air?"24,000":"50,000")+"원 = "+won(G.base)+" + 거리 ("+n(G.m)+"−"+(G.air?200:50)+")m × "+n(G.up||(G.air?53000:137000))+"원"+(G.own?"(실공사비 단가)":"")+" = "+won(G.dist)+"</span>":"접속 거리 미입력 — 한전 지사 문의")+"</p>";
+    h+="<p class='a n'>"+(G&&G.own?"거리분은 직접 넣은 실공사비 단가 기준. ":"한전 표준시설부담금(전기공급약관 별표4, 1MW 이하). ")+" 거리는 가장 가까운 22.9kV 전주까지 직선거리로 한전이 정함."+(G&&G.kw>1000?" ⚠ 1MW 초과는 한전 설계 실비.":"")+" 여유용량: "+esc(String(O.grid||"한전 문의").replace(/^한전 여유용량:\s*/,""))+"</p></div>";
     /* 3 */
     h+="<div class='q'><h2><span>3.</span> 부담금(대체산림자원조성비 · 농지보전부담금)</h2><ul>";
     if(C.forest)h+="<li>대체산림자원조성비 <b>약 "+won(C.forest.sum)+"</b> <span class='n'>— "+esc((C.forest.lines||[]).join(" · "))+" (2026년 산림청 고시)</span></li>";
