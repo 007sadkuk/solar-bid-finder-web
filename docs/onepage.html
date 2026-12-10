@@ -136,7 +136,7 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
     else h+="<li>합계 <b>약 "+won(C.tot||0)+"</b>"+" <span class='n'>(필지 전체 전용 기준, 실제는 허가 면적)</span></li>";
     h+="</ul></div>";
     /* 4 */
-    var ex=[];if(R.kei2&&/신중검토/.test(R.kei2.v)&&R.kei2.a)ex.push("★ 국토환경성평가 2등급 "+n(R.kei2.a)+"㎡(부지의 "+pct(R.kei2.a)+"%) — 환경청 협의 신중검토 항목. 설치 금지는 아니나 현황(경작·이용 상태) 소명·보전요소 회피 배치 필요, 협의 결과에 따라 그 구간이 빠질 수 있음");
+    var ex=[];if(R.kei2&&/신중검토/.test(R.kei2.v)&&R.kei2.a)ex.push("★ 국토환경성평가 2등급 "+n(R.kei2.a)+"㎡(부지의 "+pct(R.kei2.a)+"%) — "+(O.seiaGate?"지금 면적은 소규모 환경영향평가 대상이 아니라 환경청 협의(신중검토) 대상은 아님. 다만 필지를 합쳐 대상이 되면 협의 항목이 되고, 시·군이 개발행위허가 때 따로 볼 수 있음":"환경청 협의 신중검토 항목. 설치 금지는 아니나 현황(경작·이용 상태) 소명·보전요소 회피 배치 필요, 협의 결과에 따라 그 구간이 빠질 수 있음"));
     rows.forEach(function(r){if(!r[3]&&!/한전/.test(r[0]))ex.push(r[0]+": "+r[1])});
     var all0=ex.concat(checks.filter(function(c){return !ex.some(function(e){return e.indexOf(c.split(" ")[0])>=0})}));
     var all=all0.filter(function(x){return /^★/.test(x)||(x.match(/\(/g)||[]).length===(x.match(/\)/g)||[]).length});

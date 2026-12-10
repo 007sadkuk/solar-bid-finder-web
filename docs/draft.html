@@ -285,7 +285,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function cauParts(){var B=(J&&J.sum&&J.sum.cauBy)||{};return ["kei2","k2","k1","ord"].filter(function(k){return B[k]>=1}).map(function(k){return {k:k,a:B[k],s:CAUNAME[k][0]}})}
   function cauFixList(){if(!J)return [];var B=J.sum.cauBy||{},out=[];
     cauParts().forEach(function(x){out.push({t:CAUNAME[x.k][1],a:x.a,steps:CAUFIX[x.k]})});
-    var G2="육상태양광 협의지침 — 신중 검토";if(!(B.kei2>=1))J.rows.filter(function(r){return r.g===G2&&/^신중검토/.test(r.v)&&r.id==="kei2"}).forEach(function(r){out.push({t:r.t,a:r.a,steps:CAUFIX.kei2})});return out}
+    var G2="육상태양광 협의지침 — 신중 검토";if(!(B.kei2>=1)&&!J.sum.seiaGate)J.rows.filter(function(r){return r.g===G2&&/^신중검토/.test(r.v)&&r.id==="kei2"}).forEach(function(r){out.push({t:r.t,a:r.a,steps:CAUFIX.kei2})});return out}
   function cauFixNote(){return "신중검토는 설치 금지가 아니라, 환경청(협의지침 항목)이나 시·군(조례 경사 기준)이 입지 타당성과 저감대책을 보고 판단하는 구간입니다. 서류를 내기 전에 해당 기관에 사전 상담을 받는 것을 권합니다. [추정] 위 방법은 일반적인 협의 대응 방법이며 통과를 보장하지 않습니다."}
   var SECH={};try{SECH=JSON.parse(localStorage.getItem("scr_sech")||"{}")}catch(e){}
   function secKey(t){return String(t||"").replace(/^\s*\d+\.\s*/,"").trim()}
