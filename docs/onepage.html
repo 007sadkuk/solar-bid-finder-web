@@ -129,7 +129,7 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
     if(whyL.length)h+="<p class='a n'>설치에서 뺀 구간: "+esc(whyL.join(", "))+"</p>";h+="</div>";
     /* 2 */
     var G=C.grid;h+="<div class='q'><h2><span>2.</span> 한전 계통 접속 비용</h2><p class='a'>"+(G?"접속 거리 "+n(G.m)+"m("+(G.air?"공중":"지중")+") → <b>약 "+won(G.g)+"</b> (부가세 별도, 포함 약 "+won(G.g*1.1)+")<br><span class='n'>기본 "+n(G.kw)+"kW × "+(G.air?"24,000":"50,000")+"원 = "+won(G.base)+" + 거리 ("+n(G.m)+"−"+(G.air?200:50)+")m × "+(G.air?"53,000":"137,000")+"원 = "+won(G.dist)+"</span>":"접속 거리 미입력 — 한전 지사 문의")+"</p>";
-    h+="<p class='a n'>한전 표준시설부담금(전기공급약관 별표4, 1MW 이하). 거리는 가장 가까운 22.9kV 전주까지 직선거리로 한전이 정함."+(G&&G.kw>1000?" ⚠ 1MW 초과는 한전 설계 실비.":"")+" 여유용량: "+esc(O.grid||"한전 문의")+"</p></div>";
+    h+="<p class='a n'>한전 표준시설부담금(전기공급약관 별표4, 1MW 이하). 거리는 가장 가까운 22.9kV 전주까지 직선거리로 한전이 정함."+(G&&G.kw>1000?" ⚠ 1MW 초과는 한전 설계 실비.":"")+" 여유용량: "+esc(String(O.grid||"한전 문의").replace(/^한전 여유용량:\s*/,""))+"</p></div>";
     /* 3 */
     h+="<div class='q'><h2><span>3.</span> 부담금(대체산림자원조성비 · 농지보전부담금)</h2><ul>";
     if(C.forest)h+="<li>대체산림자원조성비 <b>약 "+won(C.forest.sum)+"</b> <span class='n'>— "+esc((C.forest.lines||[]).join(" · "))+" (2026년 산림청 고시)</span></li>";
@@ -139,11 +139,12 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
     h+="</ul></div>";
     /* 4 */
     var ex=[];rows.forEach(function(r){if(!r[3]&&!/한전/.test(r[0]))ex.push(r[0]+": "+r[1])});
-    var all=ex.concat(checks.filter(function(c){return !ex.some(function(e){return e.indexOf(c.split(" ")[0])>=0})}));
+    var all0=ex.concat(checks.filter(function(c){return !ex.some(function(e){return e.indexOf(c.split(" ")[0])>=0})}));
+    var all=all0.filter(function(x){return (x.match(/\(/g)||[]).length===(x.match(/\)/g)||[]).length});
     h+="<div class='q'><h2><span>4.</span> 기타 예상되는 문제·확인 사항</h2><ul>"+(all.length?all.slice(0,9).map(function(x){return "<li>"+esc(x)+"</li>"}).join(""):"<li>특별한 사항 없음</li>")+"</ul></div>";
     h+="<div class='foot'><span>공공데이터 사전 검토(허가·협의 확정 아님) · 조회 "+esc(O.at)+"</span><span>(주)금호테크닉스</span></div>";
     $("pg").innerHTML=h}
-  render(null);mkMap(1400,760).then(render).catch(function(){});
+  render(null);mkMap(1400,600).then(render).catch(function(){});
   $("bPrint").onclick=function(){window.print()};
 })();
 </script>
