@@ -113,7 +113,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   </form>
 
   <div id="res" hidden>
-    <div class="tabs noprint" id="tabs" role="group" aria-label="결과 보기"><button type="button" data-t="site" aria-pressed="true">입지 검토</button><button type="button" data-t="land" aria-pressed="false">땅의 가치</button><span class="sp"></span><button class="btn s" type="button" id="repBrief">📄 간단 보고서</button> <button class="btn s" type="button" id="repAll">보고서 한 번에 출력</button></div>
+    <div class="tabs noprint" id="tabs" role="group" aria-label="결과 보기"><button type="button" data-t="site" aria-pressed="true">입지 검토</button><button type="button" data-t="land" aria-pressed="false">땅의 가치</button><span class="sp"></span><button class="btn s" type="button" id="repOne">📄 한 장 요약</button><button class="btn s" type="button" id="repBrief">📄 간단 보고서</button> <button class="btn s" type="button" id="repAll">보고서 한 번에 출력</button></div>
     <div id="tLand" hidden><iframe id="landF" title="땅의 가치 결과"></iframe></div>
     <div id="tSite">
     <section class="card verdict rep" id="vcard">
@@ -406,14 +406,14 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var az=Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(f)-Math.tan(dec)*Math.cos(f))/d2r+180;return {alt:alt/d2r,az:az}}
 
   /* 💰 사업비 참고: 대체산림자원조성비(산림청고시 제2026-16호, 2026.1.30 시행) · 농지보전부담금(엔진 f2) · 한전 표준시설부담금(전기공급약관 별표4, 2023.7.1 이후 신청분) */
-  var COST={m:"",u:"air",kw:""};
+  var COST={m:"",u:"air",kw:""},COSTD=null;
   function costRun(){var card=$("costCard");if(!card)return;if(!D||!D.P||!D.P.length||!J){card.hidden=true;return}card.hidden=false;
     var won=function(x){return x>=1e8?(Math.round(x/1e6)/100).toLocaleString()+"억원":Math.round(x/1e4).toLocaleString()+"만원"},h="",tot=0;
     /* 1. 대체산림자원조성비 */
-    var FR=[],fsum=0;D.P.forEach(function(p){var nd=Array.isArray(p.ned)?p.ned.filter(function(x){return x[1]!=="3"}).map(function(x){return x[0]}).join(","):"";
+    var FR=[],FL=[],fsum=0;D.P.forEach(function(p){var nd=Array.isArray(p.ned)?p.ned.filter(function(x){return x[1]!=="3"}).map(function(x){return x[0]}).join(","):"";
       var san=/산지|보전산지/.test(nd);if(p.jcode!=="임"&&!san)return;
       var ty=/산지전용.?일시사용제한/.test(nd)?["산지전용·일시사용제한지역",16680]:/공익용산지|임업용산지|(^|,)보전산지/.test(nd)?["보전산지",10840]:/준보전산지/.test(nd)?["준보전산지",8340]:["준보전산지로 가정(산지 구분 확인)",8340];
-      var pr=p.price&&p.price.won?p.price.won:null,add=pr?Math.min(pr/1000,8340):0,u=ty[1]+add,a=p.area*u;fsum+=a;
+      var pr=p.price&&p.price.won?p.price.won:null,add=pr?Math.min(pr/1000,8340):0,u=ty[1]+add,a=p.area*u;fsum+=a;FL.push(p.jibun+" "+ty[0].replace(/로 가정.*$/,"(가정)")+" "+Math.round(p.area).toLocaleString()+"㎡ × "+Math.round(u).toLocaleString()+"원 = "+won(a));
       FR.push("<tr><td>"+esc(p.jibun)+" "+esc(p.jimok||p.jcode)+"</td><td>"+esc(ty[0])+"</td><td style='text-align:right'>"+n(p.area)+"</td><td style='text-align:right'>"+ty[1].toLocaleString()+"원 + "+(pr?Math.round(add).toLocaleString()+"원<br><span class='sub'>(공시지가 "+pr.toLocaleString()+"원·"+esc(p.price.year)+"년 ÷1000)</span>":"<span class='sub'>공시지가 못 받음</span>")+"</td><td style='text-align:right'><b>"+won(a)+"</b></td></tr>")});
     if(FR.length){tot+=fsum;h+="<h3 style='margin:8px 0 4px'>① 대체산림자원조성비 — 약 "+won(fsum)+"</h3><table><tr><th>필지</th><th>산지 구분</th><th>면적</th><th>㎡당 금액</th><th>금액</th></tr>"+FR.join("")+"</table><p class='sub'>면적 × (산지별 단가 + 개별공시지가의 1/1000, 가산 상한 8,340원/㎡). 2026년 단가: 준보전 8,340 · 보전 10,840 · 제한지역 16,680원/㎡ — 산림청고시 제2026-16호(2026.1.30 시행). 필지 전체를 쓴다고 본 값(실제는 허가 면적). 별도로 산지복구비 예치(돌려받는 돈) 있음.</p>"}
     /* 2. 농지보전부담금 */
@@ -430,6 +430,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       (kw>1000?"<p class='sub' style='color:#b42318'>⚠ 1MW 초과는 이 표준 단가가 아니라 한전 설계 실비(설계시설부담금)로 받습니다 — 한전 기술검토로 확인.</p>":"")+
       "<p class='sub'>근거: 한전 전기공급약관 제93·94조, 별표4(2023.7.1 이후 신청분). 기본거리 공중 200m·지중 50m를 넘는 신설 거리만 m당 부과. <b>거리는 실제 선로 길이가 아니라, 가장 가까운 6.6~22.9kV 전주까지 지표 직선거리</b>(지중은 실거리). 1MW 이하 발전 접속에 표준시설부담금 적용은 2018.6.15 접수분부터라는 보조자료 기준 — 실제 금액은 한전 기술검토로 확정. [추정] 업계에서 말하는 'km당 약 1억'은 실공사비(설계시설부담금·지중·선로 보강 포함) 감각으로, 1MW 이하 표준 단가(공중 km당 약 5,300만원)와는 다릅니다. 공용망(변전소 등) 보강비는 1MW 이하면 한전 부담(송배전용전기설비 이용규정 제68조).</p>";
     if(tot||dm)h+="<p style='margin:10px 0 0'><b>합계(부가세 별도): 약 "+won(tot+(dm?g:0))+"</b>"+(dm?"":" — 접속비 제외")+"</p>";
+    COSTD={forest:FR.length?{sum:Math.round(fsum),lines:FL,rows:D.P.filter(function(p){return p.jcode==="임"||(Array.isArray(p.ned)&&p.ned.some(function(x){return x[1]!=="3"&&/산지/.test(x[0])}))}).map(function(p){return p.jibun})}:null,farm:f2&&/^약 /.test(f2.d)?f2.d.split(" — ")[0]:null,farmD:f2&&/^약 /.test(f2.d)?(f2.d.split(" — ")[1]||"").split(". ")[0]:null,tot:Math.round(tot),grid:dm?{m:dm,air:air,kw:kw,base:base,dist:dist,g:g}:null,kw0:kw0};
     $("costBody").innerHTML=h;
     var on=function(id,k){var e=$(id);if(e)e.onchange=function(){COST[k]=e.value;costRun()}};on("costM","m");on("costU","u");on("costKw","kw")}
   function sunRun(){var card=$("sunCard");if(!card||!D||!D.cells||!D.cells.length){if(card)card.hidden=true;return}card.hidden=false;
@@ -688,9 +689,10 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       lay:LAY&&LAY.tables?{show:UL,txt:layTxt(),mods:LAY.mods,kwp:LAY.kwp,tables:LAY.tables,blocks:LAY.blocks||0,name:SP.m.name,l:SP.m.l,w:SP.m.w,kw:SP.m.kw,colW:SP.colW,dep:SP.dep,pitch:SP.pitch,gap:SP.gap,rows:MOD.rows,tilt:MOD.tilt,shade:MOD.shade,mg:MOD.mg,set:MOD.set,cau:!!LAY.cau,
         T:UL?LAY.T.map(function(t){return {x:+t.x.toFixed(2),y:+t.y.toFixed(2),c:t.c,l:t.l||0,f:t.fill?1:0}}):[]}:null,
       B:D.B,sh:sh,kx:D.kx,ky:D.ky,P:D.P.map(function(p){return {jibun:p.jibun,jimok:p.jimok,area:p.area,rings:p.rings.map(function(q){return q.r.map(function(v){return [v[0]+sh.dx,v[1]+sh.dy]})})}})};
+    try{costRun()}catch(_){}o.cost=COSTD;o.grid=($("vgrid")||{}).textContent||"";
     try{localStorage.setItem("scr_brief",JSON.stringify(o))}catch(e){alert("보고서 데이터를 넘기지 못했습니다: "+e.message);return}
-    window.open("brief.html?t="+Date.now(),"_blank")}
-  $("repBrief").onclick=briefDoc;
+    window.open((briefDoc.one?"onepage.html":"brief.html")+"?t="+Date.now(),"_blank")}
+  $("repBrief").onclick=function(){briefDoc.one=false;briefDoc()};$("repOne").onclick=function(){briefDoc.one=true;briefDoc()};
   function layAll(){LAY=layout();var S=J&&J.sum;LAY2=S&&S.cau>=1&&!MOD.cau?layout(true):null}
   function layDesc(){var SP=modSpec();return SP.m.name+"("+Math.round(SP.m.l*1000).toLocaleString()+"×"+Math.round(SP.m.w*1000).toLocaleString()+") 세로 "+MOD.rows+"단·모듈각 "+MOD.tilt+"°·음영각 "+MOD.shade+"°·열 피치 "+SP.pitch.toFixed(2)+"m(줄 사이 빈 공간 "+(Math.ceil(SP.gap*100)/100).toFixed(2)+"m)·모듈 간격 20mm·경계 "+MOD.set+"m 이격·테이블 "+MOD.tcol+"열 이하"}
   function layTxt(){var o=LAY;if(!o)return "";var cap=o.kwp.toLocaleString("ko-KR",{maximumFractionDigits:2})+"kWp";
