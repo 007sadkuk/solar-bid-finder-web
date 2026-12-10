@@ -155,7 +155,7 @@
     var zoneP = Promise.all(["LT_C_UQ111", "LT_C_UQ112", "LT_C_UQ113", "LT_C_UQ114"].map(function (L) { return allFeatures(L, B, 2); }));
     var nedP = Promise.all(P.map(function (p) { return BFGeo.nedQuery(p.pnu).then(function (x) { return x; }).catch(function (e) { return { err: e.message }; }); }));
     var lcP = Promise.all(P.map(function (p) { return BFGeo.landChar(p.pnu).catch(function () { return null; }); }));
-    var priceP = Promise.all(P.map(function (p) { return /^(전|답|과)$/.test(p.jcode) ? BFGeo.landPrice(p.pnu).catch(function () { return null; }) : Promise.resolve(null); }));
+    var priceP = Promise.all(P.map(function (p) { return /^(전|답|과|임)$/.test(p.jcode) ? BFGeo.landPrice(p.pnu).catch(function () { return null; }) : Promise.resolve(null); }));
     var ecoP = ecoFetch(Breal), vtnP = Promise.resolve({ err: "식생평가 API에는 식생보전등급(Ⅰ~Ⅴ)이 없음" });
     var demP = demPrep(pad(Breal, 40)).then(function () { return null; }).catch(function (e) { return e.message; });
     var nbP = allFeatures("LP_PA_CBND_BUBUN", pad(B, 25), 2);

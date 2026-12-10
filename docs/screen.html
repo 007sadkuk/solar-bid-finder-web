@@ -137,6 +137,11 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       <p class="sub" id="vfield"></p>
       <p class="sub">공공 데이터로 본 사전 검토 결과입니다(허가·협의 확정 아님). <span id="meta"></span></p>
     </section>
+    <section class="card" id="costCard" hidden>
+      <h2>💰 사업비 참고 (부담금·한전 접속비)</h2>
+      <p class="sub" style="margin-top:-4px">허가 때 내는 부담금과 한전 계통 접속비를 공식 단가로 계산한 참고값입니다(실제 부과액은 허가 면적·한전 설계로 확정).</p>
+      <div id="costBody"></div>
+    </section>
     <section class="card" id="sunCard" hidden>
       <h2>☀ 발전 조건 (필지 안 구역별, 참고)</h2>
       <p class="sub" style="margin-top:-4px">허가와 별개로, 칸마다 <b>향(남향·북향)</b>, <b>주변 산 그림자</b>, <b>경사(공사 난이도)</b>를 따져 발전에 유리한 곳·불리한 곳을 나눴습니다.</p>
@@ -181,7 +186,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script>/* 입지검토: 상세 모듈 배치 잠금 없음(항상 표시) — 초안·배치도 페이지는 ldet.js 그대로 */window.LDET={ok:function(){return true},onChange:function(){},lock:function(){},unlock:function(){},reset:function(){}};</script>
-<script src="screen.js?v=20261208b"></script>
+<script src="screen.js?v=20261210a"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -276,7 +281,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var need=D.P.map(function(p,i){return D.cells.some(function(c){return c.p===i&&!c.v&&c.e!=="2"})});
     D.P.forEach(function(p,i){if(!need[i])return;sel(p.jibun+" ("+p.jimok+")"+(has2?" — 2등급 밖":""),[["","자동(이용상황으로 추정)"],["4+","Ⅳ등급 이상(산림 등)"],["5","Ⅴ등급 이하(농경지·나지 등)"]],vegP[i],function(v){vegP[i]=v})});
     var note=$("vegNote");var np=D.cells.filter(function(c){return c.vl}).length;note.textContent=(np?"2026년 생태자연도 고시도면에 식생보전등급이 적힌 곳은 그 값을 그대로 썼습니다(사업지의 "+Math.round(np/D.cells.length*100)+"%). ":"")+(D.vlab&&!D.vlab.cov?"이 지역은 고시도면 자료를 아직 넣지 않아 ":"")+"나머지는 생태자연도 군락명(식재림 Ⅳ, 자연림 Ⅲ)과 이용상황으로 자동 판단했습니다."}
-  function redo(){J=Screen.judge(D,veg2,vegP,{biz:BIZ,cutCells:CX,cutZone:ZCUT,cut:CUT,cutSlope:SCUT,seiaGate:SEIAG,roadLease:RDL});try{eumUI()}catch(_){}try{var hasRd=D.P.some(function(p){return Array.isArray(p.ned)&&p.ned.some(function(x){return x[0]==="도로구역"&&x[1]==="1"})});$("rdlW").hidden=!hasRd;$("rdl").checked=RDL}catch(_){}try{layAll()}catch(e){LAY=null;LAY2=null}head();report();rows();per();drawMap();srcs();try{sunRun()}catch(e){}}
+  function redo(){J=Screen.judge(D,veg2,vegP,{biz:BIZ,cutCells:CX,cutZone:ZCUT,cut:CUT,cutSlope:SCUT,seiaGate:SEIAG,roadLease:RDL});try{eumUI()}catch(_){}try{var hasRd=D.P.some(function(p){return Array.isArray(p.ned)&&p.ned.some(function(x){return x[0]==="도로구역"&&x[1]==="1"})});$("rdlW").hidden=!hasRd;$("rdl").checked=RDL}catch(_){}try{layAll()}catch(e){LAY=null;LAY2=null}head();report();rows();per();drawMap();srcs();try{sunRun()}catch(e){}try{costRun()}catch(e){console.warn(e)}}
   /* 입지검토서 형식(협의지침 표) */
   function ox(v){return /^회피|^신중검토/.test(v)?["O","o"]:/^해당없음|^대상 아님|^확인됨/.test(v)?["X","x"]:/^주의|^맹지|^대상/.test(v)?["△","t"]:["-",""]}
   function ppTxt(pp){return pp.map(function(x){return x[0]+" "+(x[2]>=0.6?"대부분 ":x[2]<0.15?"일부 ":"")+x[1].toLocaleString()+"㎡"}).join(", ")}
@@ -399,6 +404,34 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function sunPos(lat,n,t){var d2r=Math.PI/180,dec=23.44*Math.sin(2*Math.PI*(284+n)/365)*d2r,h=15*(t-12)*d2r,f=lat*d2r;
     var sa=Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(h),alt=Math.asin(sa);
     var az=Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(f)-Math.tan(dec)*Math.cos(f))/d2r+180;return {alt:alt/d2r,az:az}}
+
+  /* 💰 사업비 참고: 대체산림자원조성비(산림청고시 제2026-16호, 2026.1.30 시행) · 농지보전부담금(엔진 f2) · 한전 표준시설부담금(전기공급약관 별표4, 2023.7.1 이후 신청분) */
+  var COST={m:"",u:"air",kw:""};
+  function costRun(){var card=$("costCard");if(!card)return;if(!D||!D.P||!D.P.length||!J){card.hidden=true;return}card.hidden=false;
+    var won=function(x){return x>=1e8?(Math.round(x/1e6)/100).toLocaleString()+"억원":Math.round(x/1e4).toLocaleString()+"만원"},h="",tot=0;
+    /* 1. 대체산림자원조성비 */
+    var FR=[],fsum=0;D.P.forEach(function(p){var nd=Array.isArray(p.ned)?p.ned.filter(function(x){return x[1]!=="3"}).map(function(x){return x[0]}).join(","):"";
+      var san=/산지|보전산지/.test(nd);if(p.jcode!=="임"&&!san)return;
+      var ty=/산지전용.?일시사용제한/.test(nd)?["산지전용·일시사용제한지역",16680]:/공익용산지|임업용산지|(^|,)보전산지/.test(nd)?["보전산지",10840]:/준보전산지/.test(nd)?["준보전산지",8340]:["준보전산지로 가정(산지 구분 확인)",8340];
+      var pr=p.price&&p.price.won?p.price.won:null,add=pr?Math.min(pr/1000,8340):0,u=ty[1]+add,a=p.area*u;fsum+=a;
+      FR.push("<tr><td>"+esc(p.jibun)+" "+esc(p.jimok||p.jcode)+"</td><td>"+esc(ty[0])+"</td><td style='text-align:right'>"+n(p.area)+"</td><td style='text-align:right'>"+ty[1].toLocaleString()+"원 + "+(pr?Math.round(add).toLocaleString()+"원<br><span class='sub'>(공시지가 "+pr.toLocaleString()+"원·"+esc(p.price.year)+"년 ÷1000)</span>":"<span class='sub'>공시지가 못 받음</span>")+"</td><td style='text-align:right'><b>"+won(a)+"</b></td></tr>")});
+    if(FR.length){tot+=fsum;h+="<h3 style='margin:8px 0 4px'>① 대체산림자원조성비 — 약 "+won(fsum)+"</h3><table><tr><th>필지</th><th>산지 구분</th><th>면적</th><th>㎡당 금액</th><th>금액</th></tr>"+FR.join("")+"</table><p class='sub'>면적 × (산지별 단가 + 개별공시지가의 1/1000, 가산 상한 8,340원/㎡). 2026년 단가: 준보전 8,340 · 보전 10,840 · 제한지역 16,680원/㎡ — 산림청고시 제2026-16호(2026.1.30 시행). 필지 전체를 쓴다고 본 값(실제는 허가 면적). 별도로 산지복구비 예치(돌려받는 돈) 있음.</p>"}
+    /* 2. 농지보전부담금 */
+    var f2=J.rows.filter(function(r){return r.id==="f2"})[0];if(f2&&/^약 /.test(f2.d)){var fv=f2.d.split(" — ");var m=/약 ([\d,]+)만원/.exec(fv[0]);if(m)tot+=+m[1].replace(/,/g,"")*1e4;
+      h+="<h3 style='margin:12px 0 4px'>② 농지보전부담금 — "+esc(fv[0])+"</h3><p class='sub'>"+esc((fv[1]||"").split(". ")[0])+". 농업진흥지역 밖 공시지가의 20%, 안 30%(농지법 시행령 제53조), ㎡당 상한 5만원.</p>"}
+    /* 3. 한전 접속비 */
+    var kw0=LAY&&LAY.tables?Math.round(LAY.kwp):Math.round((S.ok||0)/12),kw=+COST.kw||kw0,dm=+COST.m||0,air=COST.u!=="ug";
+    var base=kw*(air?24000:50000),dist=Math.max(0,Math.floor(dm-(air?200:50)))*(air?53000:137000),g=base+dist;
+    h+="<h3 style='margin:12px 0 4px'>③ 한전 계통 접속비(표준시설부담금)"+(dm?" — 약 "+won(g)+" (부가세 별도, 포함 "+won(g*1.1)+")":"")+"</h3>"+
+      "<div class='noprint' style='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0'><label>접속 거리 <input id='costM' type='number' min='0' step='10' value='"+esc(COST.m)+"' placeholder='예: 1200' style='width:90px'> m</label>"+
+      "<label><select id='costU'><option value='air'"+(air?" selected":"")+">공중(전주)</option><option value='ug'"+(air?"":" selected")+">지중</option></select></label>"+
+      "<label>용량 <input id='costKw' type='number' min='0' value='"+esc(COST.kw)+"' placeholder='"+kw0+"' style='width:80px'> kW</label></div>"+
+      (dm?"<table><tr><td>기본시설부담금</td><td style='text-align:right'>"+kw.toLocaleString()+"kW × "+(air?"24,000":"50,000")+"원</td><td style='text-align:right'><b>"+won(base)+"</b></td></tr><tr><td>거리시설부담금</td><td style='text-align:right'>("+dm.toLocaleString()+"m − 기본 "+(air?200:50)+"m) × "+(air?"53,000":"137,000")+"원</td><td style='text-align:right'><b>"+won(dist)+"</b></td></tr></table>":"<p class='sub'>접속 거리를 넣으면 계산합니다(한전 배전선로 전주까지 거리).</p>")+
+      (kw>1000?"<p class='sub' style='color:#b42318'>⚠ 1MW 초과는 이 표준 단가가 아니라 한전 설계 실비(설계시설부담금)로 받습니다 — 한전 기술검토로 확인.</p>":"")+
+      "<p class='sub'>근거: 한전 전기공급약관 제93·94조, 별표4(2023.7.1 이후 신청분). 기본거리 공중 200m·지중 50m를 넘는 신설 거리만 m당 부과. <b>거리는 실제 선로 길이가 아니라, 가장 가까운 6.6~22.9kV 전주까지 지표 직선거리</b>(지중은 실거리). 1MW 이하 발전 접속에 표준시설부담금 적용은 2018.6.15 접수분부터라는 보조자료 기준 — 실제 금액은 한전 기술검토로 확정. [추정] 업계에서 말하는 'km당 약 1억'은 실공사비(설계시설부담금·지중·선로 보강 포함) 감각으로, 1MW 이하 표준 단가(공중 km당 약 5,300만원)와는 다릅니다. 공용망(변전소 등) 보강비는 1MW 이하면 한전 부담(송배전용전기설비 이용규정 제68조).</p>";
+    if(tot||dm)h+="<p style='margin:10px 0 0'><b>합계(부가세 별도): 약 "+won(tot+(dm?g:0))+"</b>"+(dm?"":" — 접속비 제외")+"</p>";
+    $("costBody").innerHTML=h;
+    var on=function(id,k){var e=$(id);if(e)e.onchange=function(){COST[k]=e.value;costRun()}};on("costM","m");on("costU","u");on("costKw","kw")}
   function sunRun(){var card=$("sunCard");if(!card||!D||!D.cells||!D.cells.length){if(card)card.hidden=true;return}card.hidden=false;
     var key=D0&&D0.at?String(+D0.at)+"|"+(D0.P||[]).map(function(p){return p.pnu||p.jibun}).join(","):null;
     if(SUN.key===key&&SUN.blk){sunShow();return}if(SUN.busy)return;SUN.busy=true;$("sunBody").innerHTML="<p class='sub'>계산 중…(주변 지형 받는 중, 10~20초)</p>";
