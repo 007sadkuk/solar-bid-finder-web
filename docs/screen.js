@@ -369,7 +369,7 @@
     /* [추정] 생태자연도 식생 평가가 없는 곳: 토지특성 '이용상황'으로 식생 추정. 자연림·조림·임야 → Ⅳ 이상, 전·답·과수원·대지·공장 등 → Ⅴ */
     function useOf(i) { var u = (P[i].lc && P[i].lc.use) || ""; if (!u) return ""; if (/자연림|조림|임야|목장/.test(u)) return "4+"; if (/전|답|과수|주거|상업|공업|공장|대|창고|도로|하천|나지|주차|묘지|기타/.test(u)) return "5"; return ""; }
     function slopeSrc() { return fsCov > 0.95 ? "산림청 산사태정보시스템 경사 격자(10m)" : fsCov > 0 ? "산림청 경사 격자(10m) " + Math.round(fsCov * 100) + "% + 공개 표고(약 30m)" : "공개 표고(약 30m, Mapzen Terrarium)"; }
-    function slopeNote() { return fsCov > 0.95 ? "경사는 산림청 산사태위험지도 작성용 10m 경사 격자 값(서산 명천리 검증: 15° 이상 7,000㎡ vs 보고서 7,036㎡). 허가 서류의 평균경사도는 산지관리법 방식으로 따로 산정" : fsCov > 0 ? "경사 일부(" + Math.round((1 - fsCov) * 100) + "%)는 산림청 격자 값이 없어 공개 표고로 계산 [추정, 실제보다 작게 나올 수 있음]" : "[추정] 산림청 경사 격자 조회 실패" + (D.fsErr ? "(" + D.fsErr + ")" : "") + " — 공개 표고(약 30m)로 계산해 실제보다 작게 나올 수 있음"; }
+    function slopeNote() { return fsCov > 0.95 ? "경사는 산림청 산사태위험지도 작성용 10m 경사 격자 값. 허가 서류의 평균경사도는 산지관리법 방식으로 따로 산정" : fsCov > 0 ? "경사 일부(" + Math.round((1 - fsCov) * 100) + "%)는 산림청 격자 값이 없어 공개 표고로 계산 [추정, 실제보다 작게 나올 수 있음]" : "[추정] 산림청 경사 격자 조회 실패" + (D.fsErr ? "(" + D.fsErr + ")" : "") + " — 공개 표고(약 30m)로 계산해 실제보다 작게 나올 수 있음"; }
     var ecoOK = !D.eco.err, fsCov = D.cells.length ? D.cells.filter(function (c) { return c.sf; }).length / D.cells.length : 0, demOK = !D.demErr || fsCov > 0;
     // 칸별 상태: 2 = 회피, 1 = 신중, 3 = 식생 확인 시 회피 가능, 0 = 해당 없음
     var ordS0 = ordFind(P), siteM = wmean(D.cells.filter(function (c) { return c.s !== null; })), ordNone0 = !ordS0 && P[0] && P[0].pnu && R.ordNone ? R.ordNone[String(P[0].pnu).slice(0, 5)] || null : null, ordOK = !!(ordS0 && siteM !== null && siteM < ordS0.deg) || !!ordNone0; // 조례에 경사 수치 기준이 없는 시·군은 경사 때문에 막히지 않음
@@ -479,9 +479,9 @@
     // 국토환경성평가(KEI) 등급 판정: 1등급 회피, 2등급 신중(동진 검토 기준)
     var kA1 = 0, kA2 = 0, kAll = 0; D.cells.forEach(function (c) { var a = P[c.p].cellA; if (c.kg) kAll += a; if (c.kg === 1) kA1 += a; if (c.kg === 2) kA2 += a; });
     var keiOK = D.kei && D.kei.ok;
-    V(G, "kei1", "국토환경성평가 1등급 지역", !keiOK ? "확인 불가" : kA1 ? "회피" : "해당없음", keiOK ? Math.round(kA1) : null,
+    V(G, "kei1", "국토환경성평가 1등급 지역 (사내 보수 기준 — 협의지침 조문 아님)", !keiOK ? "확인 불가" : kA1 ? "회피" : "해당없음", keiOK ? Math.round(kA1) : null,
       keiOK ? "1등급 " + Math.round(kA1).toLocaleString() + "㎡" + (kA2 ? ", 2등급 " + Math.round(kA2).toLocaleString() + "㎡" : "") + " (전체 등급 확인 면적 " + Math.round(kAll).toLocaleString() + "㎡). 1등급은 환경적으로 가장 보전 가치가 높은 등급이라 설치 불가로 뺐습니다. " + (R.kei ? R.kei.why : "") : "KEI 등급 자료 조회 실패 — 국토환경성평가지도(ecvam.neins.go.kr)에서 확인", R.kei ? R.kei.law : "", "국토환경성평가지도 2025(한국환경연구원, 10m 격자)");
-    V(G2, "kei2", "국토환경성평가 2등급 지역", !keiOK ? "확인 불가" : kA2 ? "신중검토" : "해당없음", keiOK ? Math.round(kA2) : null,
+    V(G2, "kei2", "국토환경성평가 2등급 지역 (사내 보수 기준 — 협의지침 조문 아님)", !keiOK ? "확인 불가" : kA2 ? "신중검토" : "해당없음", keiOK ? Math.round(kA2) : null,
       keiOK ? (kA2 ? "2등급 " + Math.round(kA2).toLocaleString() + "㎡ — 설치는 가능하나 환경청 협의에서 보전 대책(녹지 존치·배치 조정)을 요구받을 수 있음" : "2등급 없음") : "KEI 등급 자료 조회 실패", R.kei ? R.kei.law : "", "국토환경성평가지도 2025");
     V(G, "i", "산사태위험 1·2등급지 (사업지구가 산지인 경우)", !san.length ? (hzOK && h12all >= 1 ? "주의(산지 아님 — 위험지도 1·2등급 " + Math.round(h12all).toLocaleString() + "㎡)" : "해당없음") : !hzOK ? "수동확인필요" : h12 ? "회피" : "해당없음", san.length ? (hzOK ? h12 : null) : null,
       !san.length ? "산지 필지 없음(지목 임야 없음, 토지특성 이용상황도 경작지 등)" + (h12all ? " — 다만 위험지도 1·2등급 " + h12all.toLocaleString() + "㎡ 있음(산지 아닌 필지)" : "")
@@ -501,9 +501,12 @@
     // 인허가
     var zA = {}; D.cells.forEach(function (c) { var k = c.z || "(용도지역 없음)"; zA[k] = (zA[k] || 0) + P[c.p].cellA; });
     var ratio = 0, zt = []; Object.keys(zA).forEach(function (k) { var a = Math.round(zA[k]); zt.push(k + " " + a.toLocaleString() + "㎡"); var th = R.seia.zones[k]; if (th) ratio += a / th; });
-    var urb = Object.keys(zA).some(function (k) { return /주거|상업|공업|보전녹지/.test(k); });
-    V(G3, "s1", "소규모 환경영향평가 대상 여부", urb ? "수동확인필요" : ratio >= 1 ? "대상" : "대상 아님(면적 기준)", Math.round(area(P)),
-      zt.join(", ") + (urb ? " — 도시지역 포함: 별표4 다른 기준 적용, 수동 확인" : " → 면적÷기준면적 합 " + ratio.toFixed(2) + (ratio >= 1 ? " (1 이상)" : " (1 미만)")) + ". 사업면적을 줄이면 달라짐. 용도지역 경계는 지적과 다를 수 있어 토지이음으로 확인",
+    var urbZ = Object.keys(zA).filter(function (k) { return /주거|상업|공업|녹지/.test(k); }), urb = false;
+    /* 별표4 제2·3·6·7호(개발제한·생태경관·습지·하천·소하천 등): 토지이용계획에 포함(1)이면 필지 면적, 일부(2)면 공식 도면으로 겹친 면적(없으면 필지 면적으로 보수적 계산) */
+    var spA = {}, spEst = {}; P.forEach(function (p, i) { if (!Array.isArray(p.ned)) return; p.ned.forEach(function (x) { if (x[1] === "3") return; (R.seia.special || []).forEach(function (sp) { if (!sp.re.test(x[0])) return; var a = p.area; if (x[1] === "2") { var zi = (D.zgInfo && D.zgInfo[i] || []).filter(function (z) { var t = (z.kind || "") + " " + (z.name || ""); return sp.k ? (t.indexOf(sp.k) >= 0 && !(sp.x && t.indexOf(sp.x) >= 0)) : sp.re.test(t); })[0]; if (zi && zi.a) a = zi.a; else spEst[sp.n] = 1; } spA[sp.n] = (spA[sp.n] || 0) + a; }); }); });
+    var spT = []; (R.seia.special || []).forEach(function (sp) { if (spA[sp.n]) { ratio += spA[sp.n] / sp.a; spT.push(sp.n + " " + Math.round(spA[sp.n]).toLocaleString() + "㎡" + (spEst[sp.n] ? "(일부 걸침 — 경계 도면 없어 필지 면적으로 계산)" : "") + " ÷ " + sp.a.toLocaleString() + "㎡"); } });
+    V(G3, "s1", "소규모 환경영향평가 대상 여부", ratio >= 1 ? "대상" : "대상 아님(면적 기준)", Math.round(area(P)),
+      zt.join(", ") + (spT.length ? " / " + spT.join(", ") : "") + " → 면적÷기준면적 합 " + ratio.toFixed(2) + (ratio >= 1 ? " (1 이상)" : " (1 미만)") + (urbZ.length ? ". 도시지역(" + urbZ.join("·") + ")은 별표4 제1호가목상 체육시설·골재채취·어항·기반시설 계획·지구단위계획 사업에만 기준(녹지 1만㎡)이 있어, 개발행위허가 태양광은 이 기준에 넣지 않았습니다(환경청 확인 권장)" : "") + (spT.length ? ". 용도지역과 하천구역 등이 겹치는 자리는 양쪽에 모두 넣어 보수적으로 합산(비고 9호 해석은 환경청 확인)" : "") + ". 사업면적을 줄이면 달라짐. 용도지역 경계는 지적과 다를 수 있어 토지이음으로 확인",
       R.seia.law + " — " + R.seia.status, "브이월드 용도지역 레이어(고시연도 " + uniq(D.zones.map(function (z) { return z.y; }).filter(function (y) { return y && y !== "0000"; })).join("/") + ")");
     // 개발행위허가 규모(국토계획법 시행령 제55조①②, 시행 2026.9.18 원문 확인) — 용도지역마다 걸친 부분을 각각 비교
     var DEVS = { "제1종전용주거지역": 10000, "제2종전용주거지역": 10000, "제1종일반주거지역": 10000, "제2종일반주거지역": 10000, "제3종일반주거지역": 10000, "준주거지역": 10000, "중심상업지역": 10000, "일반상업지역": 10000, "근린상업지역": 10000, "유통상업지역": 10000, "자연녹지지역": 10000, "생산녹지지역": 10000, "전용공업지역": 30000, "일반공업지역": 30000, "준공업지역": 30000, "보전녹지지역": 5000, "보전관리지역": 30000, "생산관리지역": 30000, "계획관리지역": 30000, "농림지역": 30000, "자연환경보전지역": 5000 };
@@ -545,8 +548,8 @@
     var SB = R.setback, rule = SB.sgg[D.sgg] || null, Dist = rule ? rule.house : SB.cap, NN = rule ? rule.n : SB.n;
     var hl = (BU ? byLot(D.houses.filter(isHome)) : byLot(D.houses)).map(function (h) { return h.d; }).sort(function (a, b) { return a - b; }), d5 = hl.length >= NN ? hl[NN - 1] : null;
     if (village) d5 = null;
-    V(G3, "s4", "주거지 이격거리(법 상한 · 시군 조례)", village ? "해당없음(주민참여형 예외)" : d5 === null ? "해당없음" : d5 < Dist ? (rule ? "회피" : "회피(법 상한 기준)") : "해당없음", null,
-      (village ? "햇빛소득마을(주민참여형 발전설비)은 재생에너지법 제27조의3제3항에 따라 이격거리 적용 제외로 판정. " : "") + (rule ? rule.name + " 조례: 주거지(주택 " + rule.n + "호 이상) " + rule.house + "m, 도로 " + (rule.road ? rule.road + "m" : "이격 없음") + " (" + rule.src + ")" : "이 시군 조례 수치는 아직 등록 안 됨 → 법 상한 " + SB.cap + "m(주택 " + SB.n + "호 이상)로 판정") + ". " +
+    V(G3, "s4", "주거지 이격거리(법 상한 · 시군 조례)", village ? "해당없음(주민참여형 예외)" : d5 === null ? "해당없음" : d5 < Dist ? (rule ? "회피" : "확인 필요(조례 미등록)") : "해당없음", null,
+      (village ? "햇빛소득마을(주민참여형 발전설비)은 재생에너지법 제27조의3제3항에 따라 이격거리 적용 제외로 판정. " : "") + (rule ? rule.name + " 조례: 주거지(주택 " + rule.n + "호 이상) " + rule.house + "m, 도로 " + (rule.road ? rule.road + "m" : "이격 없음") + " (" + rule.src + ")" : "이 시군 조례의 이격 수치는 아직 도구에 등록 안 됨 → 법 상한 " + SB.cap + "m(주택 " + SB.n + "호 이상) 안에 주택이 있는지만 표시하고 면적에서는 빼지 않음(법은 조례로 정한 경우에만 적용 — 시군 조례 확인)") + ". " +
         (BU ? "주택" : "건물(주택 여부 미구분)") + " " + NN + "번째로 가까운 곳 " + (d5 === null ? R.houses.far + "m 밖" : d5 + "m") + (d5 !== null && d5 < Dist ? " → " + Dist + "m 안에 " + NN + "호 이상" : "") + ". 도로 이격은 법 개정으로 적용 안 함. '5호 이상 주거지'의 범위 산정 방식은 조례마다 달라 근사치",
       SB.law, BU ? "건축물대장 주용도" : "도로명주소 건물");
     var GR = D.grid, gbest = null;
@@ -597,10 +600,10 @@
     var legalI = {}, agCell = {}, sjCell = {}, partN = {}; ["n", "a", "b", "h"].forEach(function (it) { legalHits(it).forEach(function (x) { x.list.forEach(function (y) {
       if (y.c === "3") return;
       if (x.name === "농업진흥구역" && y.c === "2" && D.agriOK) { agCell[y.i] = 1; return; } // 일부 걸침: 농업진흥구역 도면 범위 칸만 제외
-      if (x.name === "공익용산지" && y.c === "2" && D.sanji && D.sanji.ok) { sjCell[y.i] = 1; return; } // 일부 걸침: 산지 구분 도면에서 공익용 칸만 제외
+      if (/^(공익용산지|임업용산지|보전산지)$/.test(x.name) && y.c === "2" && D.sanji && D.sanji.ok) { sjCell[y.i] = 1; return; } // 일부 걸침: 산지 구분 도면에서 공익용 칸만 제외
       if (it === "n" && y.c === "2") { (partN[y.i] = partN[y.i] || []).push(x.name); return; } // 일부 걸침인데 경계 도면이 없음 → 필지 전체를 빼지 않고 '범위 확인 필요'로
       legalI[y.i] = x.name; }); }); });
-    var homesIn = (!village && d5 !== null && d5 < Dist) ? (BU ? byLot(D.houses.filter(isHome)) : byLot(D.houses)).filter(function (h) { return h.d < Dist; }) : [];
+    var homesIn = (!village && rule && d5 !== null && d5 < Dist) ? (BU ? byLot(D.houses.filter(isHome)) : byLot(D.houses)).filter(function (h) { return h.d < Dist; }) : [];
     var why = {}, noA = 0, kx = D.kx, ky = D.ky, sh = D.shift || { dx: 0, dy: 0 };
     /* 하천·구거·도로·철도·제방 등: 지목이 그렇거나 하천구역·도로구역 등에 '포함'(필지 전체)이면 그 필지는 설치 불가. '저촉'(일부)은 경계 도면이 없어 빼지 않고 지도에 빗금으로 표시 */
     var infRe = ((R.groups || []).filter(function (g) { return g.k === "infra"; })[0] || {}).re, infP = {}, infPart = {};
@@ -617,7 +620,7 @@
       else if (legalI[c.p]) r = legalI[c.p];
       else if (c.zc) r = c.zc;
       else if (agCell[c.p] && c.ag === "농업진흥구역") r = "농업진흥구역";
-      else if (sjCell[c.p] && c.sj === 1) r = "공익용산지";
+      else if (sjCell[c.p] && c.sj === 1) r = "공익용산지"; else if (sjCell[c.p] && (c.sj === 2 || c.sj === 4)) r = "보전산지(임업용산지)";
       else if (c.e === "1") r = "생태자연도 1등급";
       else if (!GATE && R.kei && c.kg === R.kei.avoid) r = "국토환경성평가 1등급";
       else if (c.st === 2 && c.e === "2" && c.vg.ge3) r = "생태자연도 2등급 + 식생 양호";
@@ -675,6 +678,7 @@
     if (carve.san) cond.push("산지 평균경사도 15°: 가장 가파른 칸부터 " + carve.san.toLocaleString() + "㎡를 빼서 나머지 평균을 약 " + (carve.sanM != null ? carve.sanM.toFixed(1) : "?") + "°로 맞춰 계산(기준보다 0.5° 낮게 여유) — 빼는 구간은 일시사용 신청 면적에서 제외. [실무] 허가청 사전 확인");
     var s2r = rows.filter(function (r) { return r.id === "s2"; })[0].v; if (!/^확인됨/.test(s2r)) cond.push(/맹지/.test(s2r) ? "진입로: 실제 도로가 안 붙어 있음 — 진입로 확보(토지 사용승낙·도로 개설) 필요" : "진입로: 길이 좁거나 지적도에만 있음 — 현장에서 폭·통행 확인");
     if (ratio >= 1 && !urb) cond.push("소규모 환경영향평가 대상(환경청 협의 절차 필요)");
+    if (ratio < 1) cond.push("[확인 필요] 연접 합산(별표4 비고 11호): 같은 사업자(동일인 포함)가 10년 안에 이 부지 경계에서 50m 이내에 소규모 환경영향평가 없이 승인받은 땅이 있으면 면적을 합쳐 판정합니다(합계가 기준 이상이고 추가분이 기준의 30% 이상이면 대상). 국가·지방하천, 왕복 2차로 이상 도로, 철도로 떨어진 경우는 제외");
     if (gIdx !== null && gIdx >= 1.5) cond.push("토공량이 많을 수 있음(계단식 배치 필요)");
     var field = ["생태자연도에 없는 보호종·철새도래지", "기맥·지맥 능선(정맥만 자동 확인)"]; if (BU && unk) field.push("건축물대장 없는 건물 " + unk + "동이 주택인지");
     var est = D.cells.some(function (c) { return !c.no && c.vg && c.vg.est; });
@@ -706,7 +710,7 @@
     if (BU && unk) cf.items.push({ t: "건축물대장 없는 건물 " + unk + "동", how: "주택인지 현장·항공사진으로 확인(주택이면 이격거리에 들어감)" });
     rows.forEach(function (r) { if (r.id === "s8" && /^주의/.test(r.v)) cf.items.push({ t: "법으로 막힌 구역 일부 걸침", how: "토지이음 '이음지도로 보기'로 걸친 범위 확인" }); });
     if (!ecoOK) cf.items.push({ t: "생태자연도 조회 실패", how: "다시 검토하거나 에코뱅크에서 직접 확인" });
-    cf.items.push({ t: "보호종 서식지·철새도래지", how: "공개 자료로는 확인 불가 → 소규모환평 현지조사(동진)로 확인" });
+    cf.items.push({ t: "보호종 서식지·철새도래지", how: "공개 자료로는 확인 불가 → 소규모환평 현지조사로 확인" });
     cf.items.push({ t: "기맥·지맥 능선", how: "정맥만 자동 확인 → 산림청 산줄기 지도로 확인" });
     var cauA = 0, steepFarm = 0, steepAll = 0, sfb = [0, 0, 0], ordS = ordFind(P), ordOver = 0; D.cells.forEach(function (c) { var a = P[c.p].cellA; if (!c.no && c.st === 1) cauA += a; if (c.s !== null && c.s >= S.avoid) { steepAll += a; if (!c.no) { steepFarm += a; sfb[c.s < 20 ? 0 : c.s < 25 ? 1 : 2] += a; if (ordS && c.s >= ordS.deg) ordOver += a; } } });
     if (ordS && ordS.setbackOrd && !village) cond.push(ordS.name + " 조례 이격 기준(원문): " + ordS.setbackOrd + " — 재생에너지법 제27조의3·시행령 제27조의3(시행 2026.11.17, 법제처 원문 확인): 태양광은 주거지 이격만 둘 수 있고(조례로 최대 200m, 그 거리 안 주택이 조례 호수(최소 5호) 미만이면 미적용), 도로 이격은 둘 수 없음. 예외 지역(국가유산 보존지역·보호구역, 생태·경관보전지역, 관광지·관광단지, 자연취락지구)은 조례 그대로. 조례가 아직 개정 전이면 허가부서가 어느 기준을 쓰는지 확인");

@@ -164,11 +164,11 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="vwkey.js"></script>
 <script src="site-config.js?v=20261030a"></script>
 <script src="geo.js?v=20261112a"></script>
-<script src="screen-rules.js?v=20261119a"></script>
+<script src="screen-rules.js?v=20261211a"></script>
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script src="ldet.js?v=20261119a"></script>
-<script src="screen.js?v=20261210b"></script>
+<script src="screen.js?v=20261211a"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -383,7 +383,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       [/^국토환경성평가 1등급/,"국토환경성평가 1등급 땅입니다. 환경적으로 가장 보전 가치가 높은 등급이라, 환경청 협의에서 개발을 피하라는 의견이 나오는 등급입니다."],
       [/^생태자연도 2등급/,"숲 상태가 좋은 산입니다. 자연적으로 자란 숲이라 환경부 기준상 보전할 숲으로 분류돼 있어, 환경청이 태양광을 허가하지 않습니다."],
       [/^경사 15/,"가파른 산입니다. 경사 15도가 넘는 숲은 환경청 기준상 태양광을 피해야 하는 땅입니다. 깎아서 평평하게 만들어도 허가는 원래 땅의 경사로 판단합니다."],
-      [/^도시계획시설\(/,"도시계획시설(도로·하천·공원 등) 자리입니다. 국토계획법상 도시계획시설 부지에는 그 시설 말고 다른 시설(태양광)을 원칙적으로 놓을 수 없습니다(아직 공사 안 한 미집행 시설 포함). 범위는 브이월드 도시계획 공식 도면 기준입니다."],
+      [/^도시계획시설\(/,"도시계획시설(도로·하천·공원 등) 자리입니다. 국토계획법 제64조상 도시계획시설 부지에는 그 시설 말고 다른 시설을 원칙적으로 놓을 수 없어(아직 공사 안 한 미집행 시설 포함) 일단 뺐습니다. 다만 시행령 제61조제4호에 따라 시설의 설치·이용·확장에 지장이 없는 범위의 태양에너지 설비는 예외로 허가될 수 있으니, 필요하면 시설 관리청에 확인하세요. 범위는 브이월드 도시계획 공식 도면 기준입니다."],
       [/걸친 부분\(공식 도면\)$/,"법으로 개발이 막힌 구역(개발제한·상수원·습지·보호구역 등)에 걸친 부분입니다. 범위는 브이월드 공식 도면 기준입니다."],
       [/^직접 뺀 구역/,"사업부지에서 직접 뺀 구역입니다(경사 센 곳 등 — 법으로 막힌 곳은 아니고, 이 부분을 빼고 신청한다고 보고 계산)."],
       [/맞추려 뺀 가파른 구간/,"평균경사 기준을 맞추려고 가장 가파른 칸부터 뺀 구간입니다(이 부분을 빼고 신청한다고 보고 계산)."],
