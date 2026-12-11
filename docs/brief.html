@@ -136,7 +136,7 @@ body{margin:0;background:#d9dce1;color:var(--nv);font:15px/1.5 "Pretendard Varia
       if(LY&&LY.show&&LY.T&&LY.T.length){var sh=O.sh||{dx:0,dy:0},d2r=Math.PI/180,ct=Math.cos(LY.tilt*d2r),ml=LY.l*ct,ms=(LY.l+LY.mg)*ct;
         function ll(x,y){return [O.B[0]+sh.dx+x/O.kx,O.B[1]+sh.dy+y/O.ky]}
         LY.T.forEach(function(t){for(var j=0;j<t.c;j++)for(var k=0;k<(j===t.c-1&&t.l?t.l:LY.rows);k++){var x0=t.x+j*LY.colW,y0=t.y+k*ms,a=P2.apply(null,ll(x0,y0)),b=P2.apply(null,ll(x0+LY.w,y0+ml));
-          g.fillStyle=t.f?"#d9730d":"#1f3f9e";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(1,Math.abs(b[0]-a[0])),Math.max(1,Math.abs(b[1]-a[1])))}})}
+          g.fillStyle=t.cu?"#e53935":t.f?"#d9730d":"#1f3f9e";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(1,Math.abs(b[0]-a[0])),Math.max(1,Math.abs(b[1]-a[1])))}})}
       if(site){path(geomRings(site),"#e01b1b",3);if(LY&&LY.set){try{var inn=turf.buffer(site,-LY.set,{units:"meters"});path(geomRings(inn),"#ffd400",2,[7,5])}catch(e){}}}
       /* 방위·축척 */
       g.fillStyle="#fff";g.strokeStyle="#000";g.lineWidth=1;g.beginPath();g.moveTo(W-34,18);g.lineTo(W-24,46);g.lineTo(W-34,39);g.lineTo(W-44,46);g.closePath();g.fill();g.stroke();g.font="bold 15px sans-serif";g.fillStyle="#fff";g.textAlign="center";g.fillText("N",W-34,64);
