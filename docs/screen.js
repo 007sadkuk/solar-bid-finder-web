@@ -545,11 +545,16 @@
       BU ? "건축물대장 주용도 기준 주택(지번 단위) " + R.houses.near + "m 안 " + hhN + "동, " + R.houses.far + "m 안 " + hh2.length + "동 (전체 건물 " + hf + "동, 대장 없음 " + unk + "동" + (fN ? ", 대장 조회 실패 " + fN + "동은 주택으로 간주" : "") + ")" + (hh2.length >= R.houses.n ? " — " + R.houses.n + "호 이상: 조례·체크리스트 이격 기준과 대조" : "") + (hh2.length ? ". 가까운 주택: " + hh2.slice(0, 5).map(function (h) { return h.name.trim() + " " + h.d + "m"; }).join(", ") : "")
         : R.houses.near + "m 안 " + hn + "동, " + R.houses.far + "m 안 " + hf + "동(도로명주소가 붙은 건물, 사업지 안 제외). 주택 여부 미구분" + (D.bldUse && D.bldUse._err ? " — 건축물대장 조회 실패: " + String(D.bldUse._err).slice(0, 80) + " (공공데이터포털에서 '국토교통부_건축HUB_건축물대장정보 서비스' 활용신청 필요할 수 있음)" : " — Apps Script를 새 코드로 배포하면 건축물대장 주용도로 주택만 셈"),
       R.houses.src, BU ? "건축물대장 표제부(건축HUB) + 도로명주소 건물" : "브이월드 도로명주소 건물");
-    var SB = R.setback, rule = SB.sgg[D.sgg] || null, Dist = rule ? rule.house : SB.cap, NN = rule ? rule.n : SB.n;
-    var hl = (BU ? byLot(D.houses.filter(isHome)) : byLot(D.houses)).map(function (h) { return h.d; }).sort(function (a, b) { return a - b; }), d5 = hl.length >= NN ? hl[NN - 1] : null;
+    var SB = R.setback, rule = SB.sgg[D.sgg] || null;
+    if (rule) rule = { name: rule.name, src: rule.src, road: rule.road, tiers: [{ d: rule.house, n: rule.n }] };
+    else { var bk = ordKey(P).filter(function (k) { return SB.byName && SB.byName[k]; })[0]; if (bk) { var oe = ordFind(P) || {}; rule = { name: bk.split(" ")[1] || bk, src: (oe.src || "시군 조례") + " — 조례 원문을 법 상한(200m·5호 이상)에 맞춰 수치화 [추정]", road: 0, tiers: SB.byName[bk].tiers, auto: 1 }; } }
+    var noOrd = rule && !rule.tiers.length, ordTxt = (function () { var O = window.SCREEN_ORD; if (!O) return ""; var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]] && O.N[k[i]].setbackOrd) return O.N[k[i]].setbackOrd; return ""; })();
+    var hl = (BU ? byLot(D.houses.filter(isHome)) : byLot(D.houses)).map(function (h) { return h.d; }).sort(function (a, b) { return a - b; });
+    var TI = rule && rule.tiers.length ? rule.tiers : [{ d: SB.cap, n: SB.n }], trig = TI.filter(function (t) { return hl.length >= t.n && hl[t.n - 1] < t.d; });
+    var Dist = trig.length ? Math.max.apply(null, trig.map(function (t) { return t.d; })) : TI[0].d, NN = trig.length ? trig.filter(function (t) { return t.d === Dist; })[0].n : TI[0].n, d5 = noOrd ? null : hl.length >= NN ? hl[NN - 1] : null;
     if (village) d5 = null;
     V(G3, "s4", "주거지 이격거리(법 상한 · 시군 조례)", village ? "해당없음(주민참여형 예외)" : d5 === null ? "해당없음" : d5 < Dist ? (rule ? "회피" : "확인 필요(조례 미등록)") : "해당없음", null,
-      (village ? "햇빛소득마을(주민참여형 발전설비)은 재생에너지법 제27조의3제3항에 따라 이격거리 적용 제외로 판정. " : "") + (rule ? rule.name + " 조례: 주거지(주택 " + rule.n + "호 이상) " + rule.house + "m, 도로 " + (rule.road ? rule.road + "m" : "이격 없음") + " (" + rule.src + ")" : "이 시군 조례의 이격 수치는 아직 도구에 등록 안 됨 → 법 상한 " + SB.cap + "m(주택 " + SB.n + "호 이상) 안에 주택이 있는지만 표시하고 면적에서는 빼지 않음(법은 조례로 정한 경우에만 적용 — 시군 조례 확인)") + ". " +
+      (village ? "햇빛소득마을(주민참여형 발전설비)은 재생에너지법 제27조의3제3항에 따라 이격거리 적용 제외로 판정. " : "") + (noOrd ? rule.name + " 조례에 태양광 주거 이격 조문 없음 (" + rule.src + ")" : rule ? rule.name + " 조례: " + rule.tiers.map(function (t) { return "주택 " + t.n + "호 이상 " + t.d + "m"; }).join(", ") + ", 도로 이격 없음 (" + rule.src + ")" : "이 시군 조례에서 이격 수치를 자동으로 읽지 못함 → 법 상한 " + SB.cap + "m(주택 " + SB.n + "호 이상) 안에 주택이 있는지만 표시하고 면적에서는 빼지 않음(법은 조례로 정한 경우에만 적용)" + (ordTxt ? ". 조례 조문: " + ordTxt.slice(0, 300) : "")) + ". " +
         (BU ? "주택" : "건물(주택 여부 미구분)") + " " + NN + "번째로 가까운 곳 " + (d5 === null ? R.houses.far + "m 밖" : d5 + "m") + (d5 !== null && d5 < Dist ? " → " + Dist + "m 안에 " + NN + "호 이상" : "") + ". 도로 이격은 법 개정으로 적용 안 함. '5호 이상 주거지'의 범위 산정 방식은 조례마다 달라 근사치",
       SB.law, BU ? "건축물대장 주용도" : "도로명주소 건물");
     var GR = D.grid, gbest = null;
@@ -697,7 +702,7 @@
     if ((D.zoneUnk || []).length) cond.push("분류 안 된 지역·지구: " + D.zoneUnk.join("·") + " — 태양광 제한 여부 시군 확인");
     cond.push("매장유산(문화재) 조사 필요 여부: 2025.2.13부터 지표조사 대상 규정이 「국가유산영향진단법」으로 옮겨짐 — 시군 문화유산 담당에 확인");
     cond.push("한전 계통 접속 가능 여부 문의(공개자료와 실제가 다를 수 있음)");
-    if (village) cond.push(rule ? (rule.house <= 100 && !rule.road ? "햇빛소득마을 공고 요건(시군 이격 기준 주거 100m·도로 0m 이하) 충족 — " + rule.name + " 주거 " + rule.house + "m" : "햇빛소득마을 공고 요건 미충족 가능 — " + rule.name + " 조례 주거 " + rule.house + "m") : "햇빛소득마을 공고 요건: 이 시군 조례 이격이 주거 100m·도로 0m 이하인지(또는 기준 없음) 확인");
+    if (village) cond.push(rule ? (Math.max.apply(null, rule.tiers.map(function (t) { return t.d; }).concat([0])) <= 100 && !rule.road ? "햇빛소득마을 공고 요건(시군 이격 기준 주거 100m·도로 0m 이하) 충족 — " + rule.name + " 주거 " + rule.house + "m" : "햇빛소득마을 공고 요건 미충족 가능 — " + rule.name + " 조례 주거 " + rule.house + "m") : "햇빛소득마을 공고 요건: 이 시군 조례 이격이 주거 100m·도로 0m 이하인지(또는 기준 없음) 확인");
     // 신뢰도: 설치 불가로 뺀 면적 중 공식 자료로 확정된 것 / 추정이 섞인 것, 그리고 직접 확인할 것
     var cf = { fix: 0, est: 0, items: [] }, ce = { veg: 0, slope: 0, gx: 0 };
     D.cells.forEach(function (c) { if (!c.no) return; var a = P[c.p].cellA, e = false;
