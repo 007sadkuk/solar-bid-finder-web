@@ -547,7 +547,7 @@
       R.houses.src, BU ? "건축물대장 표제부(건축HUB) + 도로명주소 건물" : "브이월드 도로명주소 건물");
     var SB = R.setback, rule = SB.sgg[D.sgg] || null;
     if (rule) rule = { name: rule.name, src: rule.src, road: rule.road, tiers: [{ d: rule.house, n: rule.n }] };
-    else { var bk = ordKey(P).filter(function (k) { return SB.byName && SB.byName[k]; })[0]; if (bk) { var oe = ordFind(P) || {}; rule = { name: bk.split(" ")[1] || bk, src: (oe.src || "시군 조례") + " — 조례 원문을 법 상한(200m·5호 이상)에 맞춰 수치화 [추정]", road: 0, tiers: SB.byName[bk].tiers, auto: 1 }; } }
+    else { var bk = ordKey(P).filter(function (k) { return SB.byName && SB.byName[k]; })[0]; if (bk) { var oe = ordFind(P) || {}; rule = { name: bk.split(" ")[1] || bk, src: (SB.byName[bk].s || oe.src || "시군 조례") + ", 법제처 원문 2026.12.11 조회 — 조례 수치를 법 상한(200m·5호 이상)에 맞춰 적용 [추정]", road: 0, tiers: SB.byName[bk].tiers, auto: 1 }; } }
     var noOrd = rule && !rule.tiers.length, ordTxt = (function () { var O = window.SCREEN_ORD; if (!O) return ""; var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]] && O.N[k[i]].setbackOrd) return O.N[k[i]].setbackOrd; return ""; })();
     var hl = (BU ? byLot(D.houses.filter(isHome)) : byLot(D.houses)).map(function (h) { return h.d; }).sort(function (a, b) { return a - b; });
     var TI = rule && rule.tiers.length ? rule.tiers : [{ d: SB.cap, n: SB.n }], trig = TI.filter(function (t) { return hl.length >= t.n && hl[t.n - 1] < t.d; });
