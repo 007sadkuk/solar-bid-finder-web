@@ -620,7 +620,8 @@
     var infRe = ((R.groups || []).filter(function (g) { return g.k === "infra"; })[0] || {}).re, infP = {}, infPart = {};
     /* 고속도로 유휴부지(법면·IC 부지 등) 임대 사업: 도로구역 안이 사업 전제이므로 도로구역 '포함'을 설치 불가로 보지 않음(도로관리청 임대·도로점용허가 전제) */
     var RDL = !!(opt && opt.roadLease), rdlP = {};
-    P.forEach(function (p, i) { if (/^(천|구|도|철|제|유)$/.test(p.jcode)) { infP[i] = "지목 " + p.jimok + "(설치 불가)"; return; }
+    P.forEach(function (p, i) { if (RDL && p.jcode === "도") rdlP[i] = 1; /* 도로구역 임대 사업이면 지목 도로(법면 등)도 계산 — 도로관리청 임대·도로점용허가 전제 */
+      else if (/^(천|구|도|철|제|유)$/.test(p.jcode)) { infP[i] = "지목 " + p.jimok + "(설치 불가)"; return; }
       if (infRe && Array.isArray(p.ned)) p.ned.forEach(function (x) { if (!infRe.test(x[0]) || /^(국가하천|지방\d?급?하천|소하천)$/.test(x[0])) return; /* 하천 이름(지방1급하천 등)은 하천과 관련 있다는 표시라 범위는 「하천구역」 포함·저촉으로 판단 */ if (RDL && /^도로구역$/.test(x[0])) { rdlP[i] = 1; return; } if (x[1] === "1" && !infP[i]) infP[i] = x[0] + " 포함(필지 전체)"; else if (x[1] === "2") (infPart[i] = infPart[i] || []).push(x[0]); }); });
     D.infPart = infPart; var alsoL = {}; P.forEach(function (p, i) { if (infP[i] && legalI[i]) alsoL[legalI[i]] = (alsoL[legalI[i]] || []).concat([p.jibun]); });
     /* 소규모 환경영향평가 비대상(면적 기준)이면 환경청 협의가 없으므로 협의지침의 회피·신중 항목은 참고로만 보고 설치 가능 면적에서 빼지 않음(opt.seiaGate===false면 예전처럼 적용). 생태자연도 1등급은 보수적으로 계속 제외 */
