@@ -20,7 +20,10 @@
   function inB(p, b) { return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }
   /* 생태자연도 캐시: 큰 응답은 저장 안 함, eco: 키는 최근 15개만 — 보고서 넘기기용 저장공간 확보 */
   function ecoTrim() { try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("eco:") === 0) { var t = 0, v = localStorage.getItem(k); if (v.length > 400000) { localStorage.removeItem(k); i--; continue; } try { t = JSON.parse(v).t || 0; } catch (_) {} ks.push([k, t]); } } ks.sort(function (a, b) { return b[1] - a[1]; }); ks.slice(14).forEach(function (x) { localStorage.removeItem(x[0]); }); } catch (_) {} }
-  window.ecoTrim = ecoTrim; setTimeout(ecoTrim, 1500);
+  window.ecoTrim = ecoTrim;
+  /* 칸 최종 분류(우선순위): 법적 금지·사업부지 제외 > 입지회피 > 자료 미확인 > 신중검토(참고지역 포함) > 1차 설치 가능 후보 */
+  var AVRE = /^(생태자연도|국토환경성평가 1|경사 15° 이상 산림|멸종위기종|산사태|정맥)/;
+  function cat(c) { if (c.no) { if (/^직접 뺀|맞추려 뺀|평균경사도 15° 초과/.test(c.no)) return "cut"; if (/^식생등급 자료 없음/.test(c.no)) return "unk"; if (AVRE.test(c.no)) return "avoid"; return "law"; } if (c.st === 1) return c.cw === "ref" ? "ref-" + c.ref : "cau"; return "ok"; } setTimeout(ecoTrim, 1500);
   function tm5186(lon, lat) { var a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f), ep2 = e2 / (1 - e2), lat0 = 38 * Math.PI / 180, lon0 = 127 * Math.PI / 180;
     function M(p) { return a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * p) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * p)); }
     var p = lat * Math.PI / 180, l = lon * Math.PI / 180, N = a / Math.sqrt(1 - e2 * Math.pow(Math.sin(p), 2)), T = Math.pow(Math.tan(p), 2), C = ep2 * Math.pow(Math.cos(p), 2), A = (l - lon0) * Math.cos(p);
@@ -508,7 +511,7 @@
     /* 별표4 제2·3·6·7호(개발제한·생태경관·습지·하천·소하천 등): 토지이용계획에 포함(1)이면 필지 면적, 일부(2)면 공식 도면으로 겹친 면적(없으면 필지 면적으로 보수적 계산) */
     var spA = {}, spEst = {}; P.forEach(function (p, i) { if (!Array.isArray(p.ned)) return; p.ned.forEach(function (x) { if (x[1] === "3") return; (R.seia.special || []).forEach(function (sp) { if (!sp.re.test(x[0])) return; var a = p.area; if (x[1] === "2") { var zi = (D.zgInfo && D.zgInfo[i] || []).filter(function (z) { var t = (z.kind || "") + " " + (z.name || ""); return sp.k ? (t.indexOf(sp.k) >= 0 && !(sp.x && t.indexOf(sp.x) >= 0)) : sp.re.test(t); })[0]; if (zi && zi.a) a = zi.a; else spEst[sp.n] = 1; } spA[sp.n] = (spA[sp.n] || 0) + a; }); }); });
     var spT = []; (R.seia.special || []).forEach(function (sp) { if (spA[sp.n]) { ratio += spA[sp.n] / sp.a; spT.push(sp.n + " " + Math.round(spA[sp.n]).toLocaleString() + "㎡" + (spEst[sp.n] ? "(일부 걸침 — 경계 도면 없어 필지 면적으로 계산)" : "") + " ÷ " + sp.a.toLocaleString() + "㎡"); } });
-    V(G3, "s1", "소규모 환경영향평가 대상 여부", ratio >= 1 ? "대상" : "대상 아님(면적 기준)", Math.round(area(P)),
+    V(G3, "s1", "소규모 환경영향평가 대상 여부", ratio >= 1 ? "대상" : SFIN ? "대상 아님(최종 비대상 확인 — 사용자 입력)" : "대상 아님(면적 기준 1차 판정 — 최종 비대상 아님)", Math.round(area(P)),
       zt.join(", ") + (spT.length ? " / " + spT.join(", ") : "") + " → 면적÷기준면적 합 " + ratio.toFixed(2) + (ratio >= 1 ? " (1 이상)" : " (1 미만)") + (urbZ.length ? ". 도시지역(" + urbZ.join("·") + ")은 별표4 제1호가목상 체육시설·골재채취·어항·기반시설 계획·지구단위계획 사업에만 기준(녹지 1만㎡)이 있어, 개발행위허가 태양광은 이 기준에 넣지 않았습니다(환경청 확인 권장)" : "") + (spT.length ? ". 용도지역과 하천구역 등이 겹치는 자리는 양쪽에 모두 넣어 보수적으로 합산(비고 9호 해석은 환경청 확인)" : "") + ". 사업면적을 줄이면 달라짐. 용도지역 경계는 지적과 다를 수 있어 토지이음으로 확인",
       R.seia.law + " — " + R.seia.status, "브이월드 용도지역 레이어(고시연도 " + uniq(D.zones.map(function (z) { return z.y; }).filter(function (y) { return y && y !== "0000"; })).join("/") + ")");
     // 개발행위허가 규모(국토계획법 시행령 제55조①②, 시행 2026.9.18 원문 확인) — 용도지역마다 걸친 부분을 각각 비교
@@ -622,7 +625,9 @@
     D.infPart = infPart; var alsoL = {}; P.forEach(function (p, i) { if (infP[i] && legalI[i]) alsoL[legalI[i]] = (alsoL[legalI[i]] || []).concat([p.jibun]); });
     /* 소규모 환경영향평가 비대상(면적 기준)이면 환경청 협의가 없으므로 협의지침의 회피·신중 항목은 참고로만 보고 설치 가능 면적에서 빼지 않음(opt.seiaGate===false면 예전처럼 적용). 생태자연도 1등급은 보수적으로 계속 제외 */
     var GATE = opt && opt.seiaGate !== false && !urb && ratio < 1;
-    if (GATE) D.cells.forEach(function (c) { if (c.st === 1 && (c.cw === "k1" || c.cw === "k2" || c.cw === "kei2")) { c.st = 0; c.cw = null; } else if ((c.st === 2 || c.st === 3) && c.e !== "1") c.st = 0; });
+    var SFIN = !!(opt && opt.seiaFinal); // 최종 비대상 확인(시·군·환경청) — 참고지역을 1차 후보로
+    /* 협의 비대상이어도 원본(회피·신중) 정보는 c.ref로 남기고, 조건부(사선)로 분류 */
+    if (GATE) D.cells.forEach(function (c) { if (c.st === 1 && (c.cw === "k1" || c.cw === "k2" || c.cw === "kei2")) { c.ref = "cau"; c.ref0 = c.cw; c.st = SFIN ? 0 : 1; c.cw = SFIN ? null : "ref"; } else if ((c.st === 2 || c.st === 3) && c.e !== "1") { c.ref = "avoid"; c.ref0 = c.st === 3 ? "unk" : "st2"; c.st = SFIN ? 0 : 1; c.cw = SFIN ? null : "ref"; } });
     D.cells.forEach(function (c) { var r = null;
       if (infP[c.p]) r = infP[c.p];
       else if (legalI[c.p]) r = legalI[c.p];
@@ -639,6 +644,7 @@
       if (!r && !GATE && rgNear) r = "정맥 100m 안";
       if (!r && homesIn.length) { var lo = D.B[0] + (c.ix + 0.5) * D.dlon + sh.dx, la = D.B[1] + (c.iy + 0.5) * D.dlat + sh.dy;
         if (homesIn.some(function (h) { return Math.hypot((h.c[1] - lo) * kx, (h.c[0] - la) * ky) < Dist; })) r = "주택 " + Dist + "m 이격"; }
+      if (!r && GATE && !c.ref && ((R.kei && c.kg === R.kei.avoid) || (san.indexOf(c.p) >= 0 && c.hz !== null && c.hz !== undefined && c.hz <= 2) || (c.x && (c.x.smld === "1" || c.x.smld === "2")) || rgNear)) { c.ref = "avoid"; c.ref0 = "gate"; if (!SFIN) { c.st = 1; c.cw = "ref"; } }
       c.no = r; if (r) { why[r] = (why[r] || 0) + P[c.p].cellA; noA += P[c.p].cellA; } });
     // 사용자가 지도에 그린 "뺄 구역"(경사 센 곳 등): 칸 중심이 그 안이면 사업부지에서 제외. 평균경사·면적·배치 모두 남은 땅으로 다시 계산
     var CUTS = (opt && opt.cut) || [], cutA = 0;
@@ -681,7 +687,7 @@
       cond.push("산사태위험지도 1·2등급 " + Math.round(h12all).toLocaleString() + "㎡(부지의 " + Math.round(h12all / area(P) * 100) + "%) — 자동 확인 결과: ① 현황: 토지특성 이용상황(" + ((P[0].lc && P[0].lc.year) || "최근") + "년 조사) " + useL + " → 경작지로 조사돼 산지로 보지 않음" + (vtN ? "" : ", 식생보전등급(산림) 자료도 없음") + " ② 산사태취약지역: 토지이용계획 지역·지구 목록에 지정 없음 → 협의지침 입지회피(산지인 경우)는 해당 없음. 다만 소규모 환경영향평가·개발행위허가에서 배수·사면 안정 대책을 요구받을 수 있음");
     }
     if (sanCur.length) cond.push("현황 산지로 본 필지: " + sanCur.map(function (i) { return P[i].jibun + "(지목 " + P[i].jimok + ", 이용상황 " + useRaw(i) + ")"; }).join(", ") + " — 지목은 임야가 아니지만 토지특성 이용상황이 산림이라 산지 기준(산사태위험 1·2등급 회피, 평균경사 15°)을 적용. 산지 여부는 시·군 산림부서 판단");
-    if (GATE) cond.push("소규모 환경영향평가 대상 아님(면적÷기준면적 합 " + ratio.toFixed(2) + ") → 환경청 협의가 없어 「육상태양광 협의지침」의 회피·신중 항목(생태자연도 2등급·식생, 경사 15° 산림, 국토환경성평가, 산사태위험, 정맥 등)은 참고로만 보고 설치 가능 면적에서 빼지 않았습니다. 생태자연도 1등급만 계속 제외. 사업면적을 늘려 대상이 되면 다시 적용됩니다. [확인 필요] 시·군이 개발행위허가 때 같은 기준을 따로 보는지는 허가부서 확인");
+    if (GATE) cond.push((SFIN ? "소규모 환경영향평가 최종 비대상(사용자가 시·군·환경청 확인 결과로 입력)" : "소규모 환경영향평가 면적 기준 미달(1차 판정, 면적÷기준면적 합 " + ratio.toFixed(2) + ") — 연접 합산·특수지역은 확인 전이라 최종 비대상이 아님") + " → 「육상태양광 협의지침」의 회피·신중 항목(생태자연도 2등급·식생, 경사 15° 산림, 국토환경성평가[사내 기준], 산사태위험, 정맥, 멸종위기종 등)은 지도에 사선 '참고지역'으로 그대로 표시하고, " + (SFIN ? "1차 설치 가능 후보에 넣었습니다." : "1차 후보가 아니라 조건부 안(황토 패널)에 넣었습니다. 최종 비대상이 확인되면 「최종 비대상 확인」을 체크하세요.") + " 생태자연도 1등급은 계속 제외. [확인 필요] 시·군이 개발행위허가 때 같은 기준을 따로 보는지는 허가부서 확인");
     if (carve.ord) cond.push("조례 경사 기준(" + (ordS0 ? ordS0.name + " " + ordS0.deg + "°" : "") + "): 남은 땅 평균 약 " + carve.ordM0.toFixed(1) + "°라 기준 이상 → 가장 가파른 칸부터 " + carve.ord.toLocaleString() + "㎡를 빼서 나머지 평균을 약 " + (carve.ordM != null ? carve.ordM.toFixed(1) : "?") + "°로 맞춰 계산했습니다(공공 지형자료 오차를 감안해 기준보다 0.5° 낮게 맞춤). 빼는 구간은 사업부지에서 제외(분할 또는 신청 면적 조정)하고, 측량 평균경사도로 다시 확인. [실무] 허가청이 이 방식을 받아주는지 사전 확인");
     if (carve.san) cond.push("산지 평균경사도 15°: 가장 가파른 칸부터 " + carve.san.toLocaleString() + "㎡를 빼서 나머지 평균을 약 " + (carve.sanM != null ? carve.sanM.toFixed(1) : "?") + "°로 맞춰 계산(기준보다 0.5° 낮게 여유) — 빼는 구간은 일시사용 신청 면적에서 제외. [실무] 허가청 사전 확인");
     var s2r = rows.filter(function (r) { return r.id === "s2"; })[0].v; if (!/^확인됨/.test(s2r)) cond.push(/맹지/.test(s2r) ? "진입로: 실제 도로가 안 붙어 있음 — 진입로 확보(토지 사용승낙·도로 개설) 필요" : "진입로: 길이 좁거나 지적도에만 있음 — 현장에서 폭·통행 확인");
@@ -727,8 +733,8 @@
     var cauA = 0, steepFarm = 0, steepAll = 0, sfb = [0, 0, 0], ordS = ordFind(P), ordOver = 0; D.cells.forEach(function (c) { var a = P[c.p].cellA; if (!c.no && c.st === 1) cauA += a; if (c.s !== null && c.s >= S.avoid) { steepAll += a; if (!c.no) { steepFarm += a; sfb[c.s < 20 ? 0 : c.s < 25 ? 1 : 2] += a; if (ordS && c.s >= ordS.deg) ordOver += a; } } });
     if (ordS && ordS.setbackOrd && !village) cond.push(ordS.name + " 조례 이격 기준(원문): " + ordS.setbackOrd + " — 재생에너지법 제27조의3·시행령 제27조의3(시행 2026.11.17, 법제처 원문 확인): 태양광은 주거지 이격만 둘 수 있고(조례로 최대 200m, 그 거리 안 주택이 조례 호수(최소 5호) 미만이면 미적용), 도로 이격은 둘 수 없음. 예외 지역(국가유산 보존지역·보호구역, 생태·경관보전지역, 관광지·관광단지, 자연취락지구)은 조례 그대로. 조례가 아직 개정 전이면 허가부서가 어느 기준을 쓰는지 확인");
     if (steepFarm >= 1 && !ordOK) cond.push("경사 15° 이상인 땅 " + Math.round(steepFarm).toLocaleString() + "㎡: 환경청 회피 대상은 아니지만 시·군 조례의 개발행위허가 경사 기준(시군마다 다름)을 확인하기 전까지 신중검토로 분류 — 시·군 허가부서에 기준 경사도 확인");
-    var cauBy = { k1: 0, k2: 0, kei2: 0, ord: 0 }; D.cells.forEach(function (c) { if (!c.no && c.st === 1 && c.cw && cauBy[c.cw] !== undefined) cauBy[c.cw] += P[c.p].cellA; });
-    var sum = { bird: birdHit ? birdHit[0] : null, seiaGate: GATE, restM: wmean(D.cells.filter(function (c) { return !c.no && c.s !== null; })), userCut: Math.round(cutA), carve: carve, dis: disInfo, whyAlso: Object.keys(alsoL).map(function (k) { return k + " (" + alsoL[k].join(", ") + ")"; }), cau: Math.round(cauA), cauBy: { k1: Math.round(cauBy.k1), k2: Math.round(cauBy.k2), ord: Math.round(cauBy.ord), kei2: Math.round(cauBy.kei2) }, steepAll: Math.round(steepAll), steepLeft: Math.round(steepFarm), steepLeftBins: sfb.map(Math.round), ord: ordS ? { name: ordS.name, deg: ordS.deg, src: ordS.src, rule: ordS.rule, jichim: ordS.jichim, setbackOrd: ordS.setbackOrd, mean: siteM, ok: ordOK, over: Math.round(ordOver) } : null, conf: cf, grid: gridTxt, verdict: verdict, verdict0: verdict0, ecoErr: ecoOK ? null : (D.eco.err || "조회 실패"), zgErr: zgFail ? D.zgErr : null, total: total, ok: ok, no: Math.round(noA), why: Object.keys(why).sort(function (a, b) { return why[b] - why[a]; }).map(function (k) { return [k, Math.round(why[k])]; }), cond: cond, field: field, est: est };
+    var cauBy = { k1: 0, k2: 0, kei2: 0, ord: 0, ref: 0 }; D.cells.forEach(function (c) { if (!c.no && c.st === 1 && c.cw && cauBy[c.cw] !== undefined) cauBy[c.cw] += P[c.p].cellA; });
+    var sum = { bird: birdHit ? birdHit[0] : null, seiaGate: GATE, restM: wmean(D.cells.filter(function (c) { return !c.no && c.s !== null; })), userCut: Math.round(cutA), carve: carve, dis: disInfo, whyAlso: Object.keys(alsoL).map(function (k) { return k + " (" + alsoL[k].join(", ") + ")"; }), cau: Math.round(cauA), cauBy: { k1: Math.round(cauBy.k1), k2: Math.round(cauBy.k2), ord: Math.round(cauBy.ord), kei2: Math.round(cauBy.kei2), ref: Math.round(cauBy.ref) }, seiaFinal: SFIN, catA: (function () { var o = { law: 0, cut: 0, avoid: 0, unk: 0, cau: 0, refA: 0, refC: 0, ok: 0, okRef: 0 }; D.cells.forEach(function (c) { var k = cat(c), a = P[c.p].cellA; if (k === "ref-avoid") o.refA += a; else if (k === "ref-cau") o.refC += a; else o[k] += a; if (k === "ok" && c.ref) o.okRef += a; }); Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k]); }); return o; })(), steepAll: Math.round(steepAll), steepLeft: Math.round(steepFarm), steepLeftBins: sfb.map(Math.round), ord: ordS ? { name: ordS.name, deg: ordS.deg, src: ordS.src, rule: ordS.rule, jichim: ordS.jichim, setbackOrd: ordS.setbackOrd, mean: siteM, ok: ordOK, over: Math.round(ordOver) } : null, conf: cf, grid: gridTxt, verdict: verdict, verdict0: verdict0, ecoErr: ecoOK ? null : (D.eco.err || "조회 실패"), zgErr: zgFail ? D.zgErr : null, total: total, ok: ok, no: Math.round(noA), why: Object.keys(why).sort(function (a, b) { return why[b] - why[a]; }).map(function (k) { return [k, Math.round(why[k])]; }), cond: cond, field: field, est: est };
     var kA = [0, 0, 0, 0, 0], kN = 0; D.cells.forEach(function (c) { var a = P[c.p].cellA; if (c.kg) kA[c.kg - 1] += a; else kN += a; });
     rep.kei = D.kei && D.kei.ok ? { a: kA.map(Math.round), none: Math.round(kN) } : null;
     sum.slope = rep.slope;
@@ -794,5 +800,5 @@
     if (D0.forestNb) { D2.forestNb = {}; Object.keys(D0.forestNb).forEach(function (i) { if (ix[i] !== undefined) D2.forestNb[ix[i]] = D0.forestNb[i]; }); } D2.cells = cells; D2.site = { rings: site.map(cl), fullArea: D0.P.reduce(function (s, p) { return s + p.area; }, 0), area: P2.reduce(function (s, p) { return s + p.area; }, 0), dropped: D0.P.length - P2.length };
     return D2;
   }
-  window.Screen = { siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
+  window.Screen = { cat: cat, AVRE: AVRE, siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
 })();
