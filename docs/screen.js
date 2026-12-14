@@ -605,8 +605,9 @@
     tot.ok = tot.area - tot.av - tot.cau - tot.unk;
     rows.forEach(function (r) { if (r.v === "수동확인필요") r.v = "주의"; });
     // ── 한눈 결론: 칸마다 설치 불가 사유(먼저 걸린 것 하나) ──
-    var legalI = {}, agCell = {}, sjCell = {}, partN = {}; ["n", "a", "b", "h"].forEach(function (it) { legalHits(it).forEach(function (x) { x.list.forEach(function (y) {
+    var rdlAg = {}, legalI = {}, agCell = {}, sjCell = {}, partN = {}; ["n", "a", "b", "h"].forEach(function (it) { legalHits(it).forEach(function (x) { x.list.forEach(function (y) {
       if (y.c === "3") return;
+      if (opt && opt.roadLease && P[y.i].jcode === "도" && /^농업진흥/.test(x.name)) { rdlAg[y.i] = 1; return; } // 고속도로 법면 등 도로 부지 임대: 농업진흥구역이어도 설치 가능하다는 사용자 확인 전제(도로공사·시 확인 필요)
       if (x.name === "농업진흥구역" && y.c === "2" && D.agriOK) { agCell[y.i] = 1; return; } // 일부 걸침: 농업진흥구역 도면 범위 칸만 제외
       if (/^(공익용산지|임업용산지|보전산지)$/.test(x.name) && y.c === "2" && D.sanji && D.sanji.ok) { sjCell[y.i] = 1; return; } // 일부 걸침: 산지 구분 도면에서 공익용 칸만 제외
       if (it === "n" && y.c === "2") { (partN[y.i] = partN[y.i] || []).push(x.name); return; } // 일부 걸침인데 경계 도면이 없음 → 필지 전체를 빼지 않고 '범위 확인 필요'로
@@ -674,7 +675,7 @@
     if (mAll !== null && san.length) rows.push({ g: G3, id: "s7", t: "산지 평균경사도 15° 이하(태양광 산지일시사용, 산지관리법 시행령 별표3의2)", v: mRest !== null && mRest > 15 ? (carve.san ? "주의(가파른 구간 " + carve.san.toLocaleString() + "㎡ 빼면 가능)" : "회피") : mAll > 15 ? "주의(전체 평균 15° 초과)" : "해당없음", a: null,
       d: (carve.san ? "회피 구간을 뺀 산지 평균 약 " + mRest.toFixed(1) + "°로 15°를 넘어, 가장 가파른 칸부터 " + carve.san.toLocaleString() + "㎡를 빼서 나머지 평균을 약 " + (carve.sanM != null ? carve.sanM.toFixed(1) : "?") + "°로 맞췄습니다(빼는 구간은 사업부지·일시사용 신청 면적에서 제외). [실무] 이렇게 신청 면적을 줄여 평균경사도를 맞추는 방식은 허가청이 받아주는지 사전 확인 필요. " : "") + (mAll > 15 && !(mRest > 15) ? "필지 전체로 보면 15° 초과 — 가파른 구간을 빼고 계획해야 허가 기준 충족. " : "") + "산지 전체 평균 약 " + mAll.toFixed(1) + "°" + (mRest !== null && Math.abs(mRest - mAll) > 0.05 ? ", 회피 구간을 뺀 나머지 평균 약 " + mRest.toFixed(1) + "°" : "") + " (" + slopeSrc() + " 칸 평균 — 허가용 평균경사도 조사서와 산정 방식이 다를 수 있음)", b: "산지관리법 시행령 별표3의2", src: slopeSrc() });
     var total = Math.round(area(P)), ok = Math.max(0, Math.round(total - noA));
-    var cond = preCond.slice(); if (RDL && Object.keys(rdlP).length) cond.unshift("도로구역 안 사업(고속도로 유휴부지 임대) 전제로 계산: 도로구역은 설치 가능 면적에서 빼지 않았습니다(" + Object.keys(rdlP).map(function (i) { return P[i].jibun; }).join(", ") + "). 도로관리청(한국도로공사) 임대·도로점용허가(도로법 제61조) 조건 — 법면 안정·배수·도로 시설과의 이격·유지관리 — 을 도로공사에 확인");
+    var cond = preCond.slice(); if (RDL && Object.keys(rdlAg).length) cond.unshift("도로 부지(지목 도로) 농업진흥구역 걸침은 설치 가능으로 계산: " + Object.keys(rdlAg).map(function (i) { return P[i].jibun; }).join(", ") + " — 고속도로 법면은 농업진흥구역이어도 설치 가능하다는 확인(사용자 전달)을 전제로 함. [확인 필요] 한국도로공사·시 농지부서 공문으로 확인"); if (RDL && Object.keys(rdlP).length) cond.unshift("도로구역 안 사업(고속도로 유휴부지 임대) 전제로 계산: 도로구역은 설치 가능 면적에서 빼지 않았습니다(" + Object.keys(rdlP).map(function (i) { return P[i].jibun; }).join(", ") + "). 도로관리청(한국도로공사) 임대·도로점용허가(도로법 제61조) 조건 — 법면 안정·배수·도로 시설과의 이격·유지관리 — 을 도로공사에 확인");
     var slTake = P.map(function (p, i) { return Array.isArray(p.ned) && p.ned.some(function (x) { return /산사태취약/.test(x[0]) && x[1] !== "3"; }) ? p.jibun : null; }).filter(Boolean);
     if (slTake.length) cond.unshift("⚠ 산사태취약지역(산림보호법) 지정 필지: " + slTake.join(", ") + " — 토지이용계획에 지정됨. 개발행위·산지전용 제한이 클 수 있어 시·군 산림부서 확인 필수");
     if (!san.length && hzOK && h12all >= 1) {
