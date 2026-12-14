@@ -36,7 +36,7 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
   function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function n(a,d){return (+a).toLocaleString("ko-KR",{maximumFractionDigits:d||0})}
   function won(x){return x>=1e8?(Math.round(x/1e6)/100).toLocaleString()+"억원":Math.round(x/1e4).toLocaleString()+"만원"}
-  var O=null;try{O=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
+  var O=null;try{O=window.opener&&window.opener.__BRIEF?JSON.parse(JSON.stringify(window.opener.__BRIEF)):null}catch(e){}if(!O)try{O=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
   if(!O){$("pg").innerHTML="<div class='empty'>자료가 없습니다. 입지검토 화면에서 「📄 한 장 요약」을 눌러 다시 열어 주세요.</div>";return}
   var VIL=O.biz==="village",R={};(O.rows||[]).forEach(function(r){R[r.id]=r});
   var P=O.P||[],LY=O.lay;if(LY)LY.kwp=Math.round(LY.mods*LY.kw*1000)/1000;

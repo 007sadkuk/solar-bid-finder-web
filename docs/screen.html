@@ -187,7 +187,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script>/* 입지검토: 상세 모듈 배치 잠금 없음(항상 표시) — 초안·배치도 페이지는 ldet.js 그대로 */window.LDET={ok:function(){return true},onChange:function(){},lock:function(){},unlock:function(){},reset:function(){}};</script>
-<script src="screen.js?v=20261214b"></script>
+<script src="screen.js?v=20261214c"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -689,7 +689,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       B:D.B,sh:sh,kx:D.kx,ky:D.ky,P:D.P.map(function(p){return {jibun:p.jibun,jimok:p.jimok,area:p.area,rings:p.rings.map(function(q){return q.r.map(function(v){return [v[0]+sh.dx,v[1]+sh.dy]})})}})};
     try{var XR={};D.cells.forEach(function(c){var t=(c.no||c.st===2||c.st===3)?2:c.st===1?1:0;if(!t)return;var k=c.iy+"_"+t;(XR[k]=XR[k]||[]).push(c.ix)});o.X=[];Object.keys(XR).forEach(function(k){var q=k.split("_"),xs=XR[k].sort(function(a,b){return a-b}),s0=xs[0],pv=xs[0];for(var i=1;i<=xs.length;i++){if(i<xs.length&&xs[i]===pv+1){pv=xs[i];continue}o.X.push([+q[0],s0,pv,+q[1]]);if(i<xs.length){s0=pv=xs[i]}}});o.dlon=D.dlon;o.dlat=D.dlat}catch(_){}
     try{costRun()}catch(_){}o.cost=COSTD;o.grid=($("vgrid")||{}).textContent||"";
-    try{localStorage.setItem("scr_brief",JSON.stringify(o))}catch(e){alert("보고서 데이터를 넘기지 못했습니다: "+e.message);return}
+    window.__BRIEF=o;var js=JSON.stringify(o);try{localStorage.setItem("scr_brief",js)}catch(e){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf("eco:")===0)localStorage.removeItem(k)}localStorage.setItem("scr_brief",js)}catch(e2){try{localStorage.removeItem("scr_brief")}catch(_){}}}
     window.open((briefDoc.one?"onepage.html":"brief.html")+"?t="+Date.now(),"_blank")}
   $("repBrief").onclick=function(){briefDoc.one=false;briefDoc()};$("repOne").onclick=function(){briefDoc.one=true;briefDoc()};
   function cauM(o){o=o||LAY;if(!o||!o.T)return 0;return o.T.reduce(function(a,t){return a+(t.cau&&!t.drop?t.c*MOD.rows-(t.l?MOD.rows-t.l:0):0)},0)}

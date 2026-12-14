@@ -34,7 +34,7 @@ body{margin:0;background:#d9dce1;color:var(--nv);font:15px/1.5 "Pretendard Varia
   function $(i){return document.getElementById(i)}
   function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function n(a,d){return (+a).toLocaleString("ko-KR",{maximumFractionDigits:d||0})}
-  var O=null;try{O=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
+  var O=null;try{O=window.opener&&window.opener.__BRIEF?JSON.parse(JSON.stringify(window.opener.__BRIEF)):null}catch(e){}if(!O)try{O=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
   if(!O){$("deck").innerHTML="<div class='empty'>보고서 자료가 없습니다. 입지검토 화면에서 「📄 간단 보고서」를 눌러 다시 열어 주세요.</div>";return}
   var VIL=O.biz==="village",R={};(O.rows||[]).forEach(function(r){R[r.id]=r});
   var P=O.P||[],LY=O.lay;if(LY)LY.kwp=Math.round(LY.mods*LY.kw*1000)/1000;

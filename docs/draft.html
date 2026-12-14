@@ -169,7 +169,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script src="ldet.js?v=20261119a"></script>
-<script src="screen.js?v=20261214a"></script>
+<script src="screen.js?v=20261214c"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -541,7 +541,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       lay:LAY&&LAY.tables?{show:UL,txt:layTxt(),mods:LAY.mods,kwp:LAY.kwp,tables:LAY.tables,blocks:LAY.blocks||0,name:SP.m.name,l:SP.m.l,w:SP.m.w,kw:SP.m.kw,colW:SP.colW,dep:SP.dep,pitch:SP.pitch,gap:SP.gap,rows:MOD.rows,tilt:MOD.tilt,shade:MOD.shade,mg:MOD.mg,set:MOD.set,cau:!!LAY.cau,
         T:UL?LAY.T.map(function(t){return {x:+t.x.toFixed(2),y:+t.y.toFixed(2),c:t.c,l:t.l||0,f:t.fill?1:0}}):[]}:null,
       B:D.B,sh:sh,kx:D.kx,ky:D.ky,P:D.P.map(function(p){return {jibun:p.jibun,jimok:p.jimok,area:p.area,rings:p.rings.map(function(q){return q.r.map(function(v){return [v[0]+sh.dx,v[1]+sh.dy]})})}})};
-    try{localStorage.setItem("scr_brief",JSON.stringify(o))}catch(e){alert("보고서 데이터를 넘기지 못했습니다: "+e.message);return}
+    window.__BRIEF=o;var js=JSON.stringify(o);try{localStorage.setItem("scr_brief",js)}catch(e){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf("eco:")===0)localStorage.removeItem(k)}localStorage.setItem("scr_brief",js)}catch(e2){try{localStorage.removeItem("scr_brief")}catch(_){}}}
     window.open(pg+"?t="+Date.now(),"_blank")}
   $("repBrief").onclick=briefDoc;$("repMini").onclick=function(){briefDoc("mini.html")};
   function layAll(){LAY=layout();var S=J&&J.sum;LAY2=S&&S.cau>=1&&!MOD.cau?layout(true):null}

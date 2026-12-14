@@ -30,7 +30,7 @@ ol{margin:0;padding-left:22px}ol li{margin:3px 0}
 <div class="pg" id="pg"></div>
 <script>
 (function(){
-  var o=null;try{o=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
+  var o=null;try{o=window.opener&&window.opener.__BRIEF?JSON.parse(JSON.stringify(window.opener.__BRIEF)):null}catch(e){}if(!o)try{o=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
   var pg=document.getElementById("pg");
   if(!o){pg.textContent="입지검토 화면에서 먼저 지번을 검토한 뒤 「한 장 요약」을 눌러 주세요.";return}
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}

@@ -18,6 +18,9 @@
   function pip(pt, r) { var x = pt[0], y = pt[1], c = false; for (var i = 0, j = r.length - 1; i < r.length; j = i++) { var a = r[i], b = r[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
   function bbox(r) { var b = [Infinity, Infinity, -Infinity, -Infinity]; r.forEach(function (p) { if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] > b[3]) b[3] = p[1]; }); return b; }
   function inB(p, b) { return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }
+  /* 생태자연도 캐시: 큰 응답은 저장 안 함, eco: 키는 최근 15개만 — 보고서 넘기기용 저장공간 확보 */
+  function ecoTrim() { try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("eco:") === 0) { var t = 0, v = localStorage.getItem(k); if (v.length > 400000) { localStorage.removeItem(k); i--; continue; } try { t = JSON.parse(v).t || 0; } catch (_) {} ks.push([k, t]); } } ks.sort(function (a, b) { return b[1] - a[1]; }); ks.slice(14).forEach(function (x) { localStorage.removeItem(x[0]); }); } catch (_) {} }
+  window.ecoTrim = ecoTrim;
   function tm5186(lon, lat) { var a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f), ep2 = e2 / (1 - e2), lat0 = 38 * Math.PI / 180, lon0 = 127 * Math.PI / 180;
     function M(p) { return a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * p) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * p)); }
     var p = lat * Math.PI / 180, l = lon * Math.PI / 180, N = a / Math.sqrt(1 - e2 * Math.pow(Math.sin(p), 2)), T = Math.pow(Math.tan(p), 2), C = ep2 * Math.pow(Math.cos(p), 2), A = (l - lon0) * Math.cos(p);
@@ -78,7 +81,7 @@
     return new Promise(function (res) {
       var errs = [], n = 0;
       function go() { n++; one().then(function (j) { if (fin) return; fin = true; ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} }); clearTimeout(t2); clearTimeout(t3);
-          try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), j: j })); } catch (e) {} res(conv(j)); })
+          try { var sj = JSON.stringify({ t: Date.now(), j: j }); if (sj.length < 400000) { ecoTrim(); localStorage.setItem(ck, sj); } } catch (e) {} res(conv(j)); })
         .catch(function (e) { if (fin) return; errs.push(e.name === "AbortError" ? "시간 초과" : e.message); if (errs.length >= 2 || (errs.length >= n && n >= 2)) { fin = true; clearTimeout(t2); clearTimeout(t3); res({ err: errs.join(" / ") }); } else if (n < 2) { clearTimeout(t2); go(); } }); }
       go(); var t2 = setTimeout(function () { if (!fin && n < 2) go(); }, 6000);
       var t3 = setTimeout(function () { if (fin) return; fin = true; ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} }); res({ err: "시간 초과(25초)" }); }, 25000);
