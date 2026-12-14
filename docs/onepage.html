@@ -124,11 +124,14 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
   function render(map){var h="";
     var jl=P.map(function(p){return p.jibun}).join(", ");
     h+="<h1>"+esc(t1)+" 태양광 부지 검토</h1>";
-    h+="<p class='sub'>"+esc(sig)+" "+esc(jl)+" ("+n(O.total)+"㎡"+(LY?" · 약 "+n(LY.kwp)+"kW":"")+")</p>";
+    h+="<p class='sub'>"+esc(sig)+" "+esc(jl)+" ("+n(O.total)+"㎡"+(LY?" · 설치 가능 약 "+n((LY.mods-(LY.cm||0))*LY.kw)+"kW"+(LY.cm?" + 협의 후 "+n(LY.cm*LY.kw)+"kW":""):"")+")</p>";
     if(map&&map.url)h+="<img class='map' src='"+map.url+"' alt='배치도'>";
     if(map&&map.url&&O.X&&O.X.length)h+="<p class='lg'><b style='color:#e01b1b'>■</b> 배치 안 되는 곳(회피·제외·직접 뺀 구역) &nbsp;<b style='color:#e0b800'>■</b> 신중검토(협의 결과에 따라 빠질 수 있음) &nbsp;<b style='color:#1f3f9e'>■</b> 모듈"+(LY&&LY.cau?" &nbsp;<b style='color:#9c7400'>■</b> 신중검토 구역 모듈":"")+" &nbsp;<b style='color:#e01b1b'>—</b> 부지 경계</p>";
     /* 1 */
-    h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>"+n(O.ok)+"㎡ ("+pct(O.ok)+"%)</b> 설치 가능 → "+(LY?"<b>약 "+n(LY.kwp,1)+"kWp</b> ("+Math.round(LY.kw*1000)+"Wp × "+n(LY.mods)+"장, 세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°·경계 "+LY.set+"m 이격)":"배치 미계산")+"</p>";
+    var CAU=Math.min(O.cau||0,O.ok||0),SURE=(O.ok||0)-CAU,CM=LY&&LY.cm?LY.cm:0,SM=LY?LY.mods-CM:0,kw=function(m){return LY?n(m*LY.kw,1)+"kWp":"-"};
+    h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>설치 가능 "+n(SURE)+"㎡ ("+pct(SURE)+"%)</b>"+(CAU>=1?" + <b style='color:#9c7400'>협의 후 가능 "+n(CAU)+"㎡ ("+pct(CAU)+"%)</b>":"")+"</p>";
+    h+="<table><tr><th>구분</th><th>면적</th><th>모듈</th><th>용량</th></tr><tr><td>설치 가능</td><td class='r'>"+n(SURE)+"㎡</td><td class='r'>"+(LY?n(SM)+"장":"-")+"</td><td class='r'><b>"+kw(SM)+"</b></td></tr>"+(CAU>=1?"<tr><td style='color:#9c7400'>협의 후 가능(신중검토)</td><td class='r'>"+n(CAU)+"㎡</td><td class='r'>"+(LY?n(CM)+"장":"-")+"</td><td class='r'><b style='color:#9c7400'>"+kw(CM)+"</b></td></tr><tr><th>합계</th><th class='r'>"+n(O.ok)+"㎡</th><th class='r'>"+(LY?n(LY.mods)+"장":"-")+"</th><th class='r'>"+(LY?n(LY.kwp,1)+"kWp":"-")+"</th></tr>":"")+"</table>";
+    h+="<p class='sub'>"+(LY?Math.round(LY.kw*1000)+"Wp 모듈, 세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°·경계 "+LY.set+"m 이격. 협의 후 가능 = 국토환경성 2등급 등 신중검토 구역(협의 결과에 따라 빠질 수 있음)":"배치 미계산")+"</p>";
     h+="<table><tr><th>지번</th><th>지목</th><th>면적</th></tr>"+P.map(function(p){return "<tr><td>"+esc(p.jibun)+"</td><td>"+esc(p.jimok)+"</td><td class='r'>"+n(p.area)+"㎡</td></tr>"}).join("")+"<tr><th colspan='2'>합계 · "+esc(zoneShort||"")+"</th><th class='r'>"+n(O.total)+"㎡</th></tr></table>";
     if(whyL.length)h+="<p class='a n'>설치에서 뺀 구간: "+esc(whyL.join(", "))+"</p>";h+="</div>";
     var G=null;
