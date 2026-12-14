@@ -12,6 +12,7 @@ body{margin:0;background:#d9dce1;color:#111;font:13px/1.5 "Pretendard Variable",
 #pg{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:14mm 15mm 12mm;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 h1{font-size:21px;text-align:center;margin:0 0 10px;letter-spacing:-.3px}
 .sub{font-weight:700;font-size:14px;margin:0 0 6px}
+.lg{font-size:11px;color:#555;margin:3px 0 0}
 .map{width:100%;border:1px solid var(--ln);border-radius:4px;display:block}
 .q{margin:10px 0 0}.q h2{font-size:14px;margin:0 0 3px;color:var(--nv)}.q h2 span{color:var(--or)}
 .q .a{margin:0 0 0 16px}.q ul{margin:2px 0 0 30px;padding:0}.q li{margin:1px 0}
@@ -99,6 +100,8 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
       function path(rings,stroke,w,dash){g.save();g.strokeStyle=stroke;g.lineWidth=w;g.setLineDash(dash||[]);rings.forEach(function(r){g.beginPath();r.forEach(function(v,i){var q=P2(v[0],v[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.stroke()});g.restore()}
       function geomRings(gj){var o=[];if(!gj)return o;var gm=gj.geometry||gj;if(gm.type==="Polygon")o.push(gm.coordinates[0]);if(gm.type==="MultiPolygon")gm.coordinates.forEach(function(p){o.push(p[0])});return o}
       P.forEach(function(p){path(p.rings,"rgba(255,255,255,.85)",1.2,[4,4])});
+      /* 배치 안 되는 곳(빨강)·신중검토(노랑) — 입지검토 격자 그대로 */
+      if(O.X&&O.dlon){var sx=(O.sh||{}).dx||0,sy=(O.sh||{}).dy||0;O.X.forEach(function(r){var a=P2(O.B[0]+sx+r[1]*O.dlon,O.B[1]+sy+(r[0]+1)*O.dlat),b=P2(O.B[0]+sx+(r[2]+1)*O.dlon,O.B[1]+sy+r[0]*O.dlat);g.fillStyle=r[3]===2?"rgba(224,27,27,.5)":"rgba(255,212,0,.38)";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0])+0.6,Math.abs(b[1]-a[1])+0.6)})}
       if(LY&&LY.show&&LY.T&&LY.T.length){var sh=O.sh||{dx:0,dy:0},d2r=Math.PI/180,ct=Math.cos(LY.tilt*d2r),ml=LY.l*ct,ms=(LY.l+LY.mg)*ct;
         function ll(x,y){return [O.B[0]+sh.dx+x/O.kx,O.B[1]+sh.dy+y/O.ky]}
         LY.T.forEach(function(t){for(var j=0;j<t.c;j++)for(var k=0;k<(j===t.c-1&&t.l?t.l:LY.rows);k++){var x0=t.x+j*LY.colW,y0=t.y+k*ms,a=P2.apply(null,ll(x0,y0)),b=P2.apply(null,ll(x0+LY.w,y0+ml));
@@ -123,6 +126,7 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
     h+="<h1>"+esc(t1)+" 태양광 부지 검토</h1>";
     h+="<p class='sub'>"+esc(sig)+" "+esc(jl)+" ("+n(O.total)+"㎡"+(LY?" · 약 "+n(LY.kwp)+"kW":"")+")</p>";
     if(map&&map.url)h+="<img class='map' src='"+map.url+"' alt='배치도'>";
+    if(map&&map.url&&O.X&&O.X.length)h+="<p class='lg'><b style='color:#e01b1b'>■</b> 배치 안 되는 곳(회피·제외·직접 뺀 구역) &nbsp;<b style='color:#e0b800'>■</b> 신중검토(협의 결과에 따라 빠질 수 있음) &nbsp;<b style='color:#1f3f9e'>■</b> 모듈"+(LY&&LY.cau?" &nbsp;<b style='color:#9c7400'>■</b> 신중검토 구역 모듈":"")+" &nbsp;<b style='color:#e01b1b'>—</b> 부지 경계</p>";
     /* 1 */
     h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>"+n(O.ok)+"㎡ ("+pct(O.ok)+"%)</b> 설치 가능 → "+(LY?"<b>약 "+n(LY.kwp,1)+"kWp</b> ("+Math.round(LY.kw*1000)+"Wp × "+n(LY.mods)+"장, 세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°·경계 "+LY.set+"m 이격)":"배치 미계산")+"</p>";
     h+="<table><tr><th>지번</th><th>지목</th><th>면적</th></tr>"+P.map(function(p){return "<tr><td>"+esc(p.jibun)+"</td><td>"+esc(p.jimok)+"</td><td class='r'>"+n(p.area)+"㎡</td></tr>"}).join("")+"<tr><th colspan='2'>합계 · "+esc(zoneShort||"")+"</th><th class='r'>"+n(O.total)+"㎡</th></tr></table>";
