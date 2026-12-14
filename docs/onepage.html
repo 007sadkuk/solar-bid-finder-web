@@ -100,9 +100,8 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
       function path(rings,stroke,w,dash){g.save();g.strokeStyle=stroke;g.lineWidth=w;g.setLineDash(dash||[]);rings.forEach(function(r){g.beginPath();r.forEach(function(v,i){var q=P2(v[0],v[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.stroke()});g.restore()}
       function geomRings(gj){var o=[];if(!gj)return o;var gm=gj.geometry||gj;if(gm.type==="Polygon")o.push(gm.coordinates[0]);if(gm.type==="MultiPolygon")gm.coordinates.forEach(function(p){o.push(p[0])});return o}
       P.forEach(function(p){path(p.rings,"rgba(255,255,255,.85)",1.2,[4,4])});
-      /* 입지검토와 같은 칸 분류: 2 법적금지·입지회피(빨강) 3 사업부지 제외(진빨강) 4 자료 미확인(회색) 1 신중검토(노랑) 5·6 협의 비대상 참고지역(빨강·노랑 사선) */
-      if(O.X&&O.dlon){var sx=(O.sh||{}).dx||0,sy=(O.sh||{}).dy||0,hp=function(col){var pc=document.createElement("canvas");pc.width=pc.height=10;var q=pc.getContext("2d");q.strokeStyle=col;q.lineWidth=3;q.beginPath();q.moveTo(-2,12);q.lineTo(12,-2);q.moveTo(8,12);q.lineTo(12,8);q.moveTo(-2,2);q.lineTo(2,-2);q.stroke();return g.createPattern(pc,"repeat")},FS={2:"rgba(224,27,27,.5)",3:"rgba(122,31,23,.55)",4:"rgba(150,150,150,.6)",1:"rgba(255,212,0,.38)",5:hp("rgba(224,27,27,.85)"),6:hp("rgba(255,212,0,.9)")};
-        O.X.forEach(function(r){var a=P2(O.B[0]+sx+r[1]*O.dlon,O.B[1]+sy+(r[0]+1)*O.dlat),b=P2(O.B[0]+sx+(r[2]+1)*O.dlon,O.B[1]+sy+r[0]*O.dlat);g.fillStyle=FS[r[3]]||"rgba(0,0,0,0)";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0])+0.6,Math.abs(b[1]-a[1])+0.6)})}
+      /* 배치 안 되는 곳(빨강)·신중검토(노랑) — 입지검토 격자 그대로 */
+      if(O.X&&O.dlon){var sx=(O.sh||{}).dx||0,sy=(O.sh||{}).dy||0;O.X.forEach(function(r){var a=P2(O.B[0]+sx+r[1]*O.dlon,O.B[1]+sy+(r[0]+1)*O.dlat),b=P2(O.B[0]+sx+(r[2]+1)*O.dlon,O.B[1]+sy+r[0]*O.dlat);g.fillStyle=r[3]===2?"rgba(224,27,27,.5)":"rgba(255,212,0,.38)";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0])+0.6,Math.abs(b[1]-a[1])+0.6)})}
       if(LY&&LY.show&&LY.T&&LY.T.length){var sh=O.sh||{dx:0,dy:0},d2r=Math.PI/180,ct=Math.cos(LY.tilt*d2r),ml=LY.l*ct,ms=(LY.l+LY.mg)*ct;
         function ll(x,y){return [O.B[0]+sh.dx+x/O.kx,O.B[1]+sh.dy+y/O.ky]}
         LY.T.forEach(function(t){for(var j=0;j<t.c;j++)for(var k=0;k<(j===t.c-1&&t.l?t.l:LY.rows);k++){var x0=t.x+j*LY.colW,y0=t.y+k*ms,a=P2.apply(null,ll(x0,y0)),b=P2.apply(null,ll(x0+LY.w,y0+ml));
@@ -125,27 +124,26 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
   function render(map){var h="";
     var jl=P.map(function(p){return p.jibun}).join(", ");
     h+="<h1>"+esc(t1)+" 태양광 부지 검토</h1>";
-    h+="<p class='sub'>"+esc(sig)+" "+esc(jl)+" ("+n(O.total)+"㎡"+(LY?" · 1차 후보 약 "+n((LY.mods-(LY.cm||0))*LY.kw)+"kW"+(LY.cm?" + 조건부 "+n(LY.cm*LY.kw)+"kW":""):"")+")</p>";
+    h+="<p class='sub'>"+esc(sig)+" "+esc(jl)+" ("+n(O.total)+"㎡"+(LY?" · 설치 가능 약 "+n((LY.mods-(LY.cm||0))*LY.kw)+"kW"+(LY.cm?" + 협의 후 "+n(LY.cm*LY.kw)+"kW":""):"")+")</p>";
     if(map&&map.url)h+="<img class='map' src='"+map.url+"' alt='배치도'>";
-    if(map&&map.url&&O.X&&O.X.length)h+="<p class='lg'><b style='color:#e01b1b'>■</b> 법적 금지·입지회피 <b style='color:#7a1f17'>■</b> 사업부지 제외 <b style='color:#999'>■</b> 자료 미확인(배치 제외) <b style='color:#e0b800'>■</b> 신중검토 <b style='color:#c0392b'>▨</b> 협의 비대상 참고지역(조건부) <b style='color:#1f3f9e'>■</b> 모듈"+(LY&&LY.cau?" <b style='color:#9c7400'>■</b> 조건부 구역 모듈":"")+" <b style='color:#e01b1b'>—</b> 부지 경계</p>";
+    if(map&&map.url&&O.X&&O.X.length)h+="<p class='lg'><b style='color:#e01b1b'>■</b> 배치 안 되는 곳(회피·제외·직접 뺀 구역) &nbsp;<b style='color:#e0b800'>■</b> 신중검토(협의 결과에 따라 빠질 수 있음) &nbsp;<b style='color:#1f3f9e'>■</b> 모듈"+(LY&&LY.cau?" &nbsp;<b style='color:#9c7400'>■</b> 신중검토 구역 모듈":"")+" &nbsp;<b style='color:#e01b1b'>—</b> 부지 경계</p>";
     /* 1 */
     var CAU=Math.min(O.cau||0,O.ok||0),SURE=(O.ok||0)-CAU,CM=LY&&LY.cm?LY.cm:0,SM=LY?LY.mods-CM:0,kw=function(m){return LY?n(m*LY.kw,1)+"kWp":"-"};
-    h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>1차 검토상 설치 가능 후보 "+n(SURE)+"㎡ ("+pct(SURE)+"%)</b>"+(CAU>=1?" + <b style='color:#9c7400'>조건부(신중검토·참고지역) "+n(CAU)+"㎡ ("+pct(CAU)+"%)</b>":"")+(O.catA&&O.catA.unk?" · 자료 미확인 "+n(O.catA.unk)+"㎡(배치 제외)":"")+"</p>";
-    h+="<table><tr><th>구분</th><th>면적</th><th>모듈</th><th>용량</th></tr><tr><td>보수적 안 — 1차 후보</td><td class='r'>"+n(SURE)+"㎡</td><td class='r'>"+(LY?n(SM)+"장":"-")+"</td><td class='r'><b>"+kw(SM)+"</b></td></tr>"+(CAU>=1?"<tr><td style='color:#9c7400'>조건부 추가분(신중검토·참고지역)</td><td class='r'>"+n(CAU)+"㎡</td><td class='r'>"+(LY?n(CM)+"장":"-")+"</td><td class='r'><b style='color:#9c7400'>"+kw(CM)+"</b></td></tr><tr><th>조건부 안 합계</th><th class='r'>"+n(O.ok)+"㎡</th><th class='r'>"+(LY?n(LY.mods)+"장":"-")+"</th><th class='r'>"+(LY?n(LY.kwp,1)+"kWp":"-")+"</th></tr>":"")+"</table>";
-    h+="<p class='sub'>"+(LY?Math.round(LY.kw*1000)+"Wp 모듈, 세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°·경계 "+LY.set+"m 이격. 조건부 = 신중검토·협의 비대상 참고지역(협의 결과에 따라 빠질 수 있음). 국토환경성평가 1·2등급은 사내 검토 기준":"배치 미계산")+"</p>";
+    h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>설치 가능 "+n(SURE)+"㎡ ("+pct(SURE)+"%)</b>"+(CAU>=1?" + <b style='color:#9c7400'>협의 후 가능 "+n(CAU)+"㎡ ("+pct(CAU)+"%)</b>":"")+"</p>";
+    h+="<table><tr><th>구분</th><th>면적</th><th>모듈</th><th>용량</th></tr><tr><td>설치 가능</td><td class='r'>"+n(SURE)+"㎡</td><td class='r'>"+(LY?n(SM)+"장":"-")+"</td><td class='r'><b>"+kw(SM)+"</b></td></tr>"+(CAU>=1?"<tr><td style='color:#9c7400'>협의 후 가능(신중검토)</td><td class='r'>"+n(CAU)+"㎡</td><td class='r'>"+(LY?n(CM)+"장":"-")+"</td><td class='r'><b style='color:#9c7400'>"+kw(CM)+"</b></td></tr><tr><th>합계</th><th class='r'>"+n(O.ok)+"㎡</th><th class='r'>"+(LY?n(LY.mods)+"장":"-")+"</th><th class='r'>"+(LY?n(LY.kwp,1)+"kWp":"-")+"</th></tr>":"")+"</table>";
+    h+="<p class='sub'>"+(LY?Math.round(LY.kw*1000)+"Wp 모듈, 세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°·경계 "+LY.set+"m 이격. 협의 후 가능 = 국토환경성 2등급 등 신중검토 구역(협의 결과에 따라 빠질 수 있음)":"배치 미계산")+"</p>";
     h+="<table><tr><th>지번</th><th>지목</th><th>면적</th></tr>"+P.map(function(p){return "<tr><td>"+esc(p.jibun)+"</td><td>"+esc(p.jimok)+"</td><td class='r'>"+n(p.area)+"㎡</td></tr>"}).join("")+"<tr><th colspan='2'>합계 · "+esc(zoneShort||"")+"</th><th class='r'>"+n(O.total)+"㎡</th></tr></table>";
     if(whyL.length)h+="<p class='a n'>설치에서 뺀 구간: "+esc(whyL.join(", "))+"</p>";h+="</div>";
     var G=null;
     /* 3 */
-    h+="<div class='q'><h2><span>2.</span> 부담금(대체산림자원조성비 · 농지보전부담금)</h2>";
-    if(C.plans){var PL=C.plans;h+="<table><tr><th>안</th><th>전용·일시사용 면적</th><th>모듈·용량</th><th>예상 부담금</th></tr>"+["c","d"].map(function(k){var q=PL[k];return "<tr><td>"+q.label+"</td><td class='r'>"+n(q.a)+"㎡</td><td class='r'>"+(q.mods!=null?n(q.mods)+"장 · "+n(q.kw,1)+"kWp":"-")+"</td><td class='r'><b>약 "+won(q.fee)+"</b></td></tr>"}).join("")+"</table><ul>";
-      (C.rows||[]).filter(function(r){return r.unit}).forEach(function(r){h+="<li>"+esc(r.jibun)+" "+esc(r.kind)+" ㎡당 "+n(r.unit)+"원 <span class='n'>— 보수적 "+n(r.ca)+"㎡ "+won(r.cf)+" · 조건부 "+n(r.da)+"㎡ "+won(r.df)+"</span></li>"});
-      if(!(C.rows||[]).some(function(r){return r.unit}))h+="<li>해당 없음(임야·농지 없음)</li>";
-      h+="<li class='n'>면적은 배치 범위 기준(입지검토에서 고친 값 반영). 실제 부과는 허가 면적. 2026 산림청 고시·농지법 시행령 제53조</li>"}
-    else{h+="<ul><li>입지검토를 다시 열어 보고서를 만들어 주세요</li>"}
+    h+="<div class='q'><h2><span>2.</span> 부담금(대체산림자원조성비 · 농지보전부담금)</h2><ul>";
+    if(C.forest)h+="<li>대체산림자원조성비 <b>약 "+won(C.forest.sum)+"</b> <span class='n'>— "+esc((C.forest.lines||[]).join(" · "))+" (2026년 산림청 고시)</span></li>";
+    if(C.farm)h+="<li>농지보전부담금 <b>"+esc(C.farm)+"</b> <span class='n'>— "+esc(C.farmD||"")+"</span></li>";
+    if(!C.forest&&!C.farm)h+="<li>해당 없음(임야·농지 없음)</li>";
+    else h+="<li>합계 <b>약 "+won(C.tot||0)+"</b>"+" <span class='n'>(필지 전체 전용 기준, 실제는 허가 면적)</span></li>";
     h+="</ul></div>";
     /* 4 */
-    var ex=[];if(R.kei2&&/신중검토/.test(R.kei2.v)&&R.kei2.a)ex.push("★ 국토환경성평가 2등급[사내 검토 기준] "+n(R.kei2.a)+"㎡(부지의 "+pct(R.kei2.a)+"%) — "+(O.seiaGate?"지금 면적은 소규모 환경영향평가 대상이 아니라 환경청 협의(신중검토) 대상은 아님. 다만 필지를 합쳐 대상이 되면 협의 항목이 되고, 시·군이 개발행위허가 때 따로 볼 수 있음":"환경청 협의 신중검토 항목. 설치 금지는 아니나 현황(경작·이용 상태) 소명·보전요소 회피 배치 필요, 협의 결과에 따라 그 구간이 빠질 수 있음"));
+    var ex=[];if(R.kei2&&/신중검토/.test(R.kei2.v)&&R.kei2.a)ex.push("★ 국토환경성평가 2등급 "+n(R.kei2.a)+"㎡(부지의 "+pct(R.kei2.a)+"%) — "+(O.seiaGate?"지금 면적은 소규모 환경영향평가 대상이 아니라 환경청 협의(신중검토) 대상은 아님. 다만 필지를 합쳐 대상이 되면 협의 항목이 되고, 시·군이 개발행위허가 때 따로 볼 수 있음":"환경청 협의 신중검토 항목. 설치 금지는 아니나 현황(경작·이용 상태) 소명·보전요소 회피 배치 필요, 협의 결과에 따라 그 구간이 빠질 수 있음"));
     rows.forEach(function(r){if(!r[3]&&!/한전/.test(r[0]))ex.push(r[0]+": "+r[1])});
     var all0=ex.concat(checks.filter(function(c){return !ex.some(function(e){return e.indexOf(c.split(" ")[0])>=0})}));
     var all=all0.filter(function(x){return /^★/.test(x)||(x.match(/\(/g)||[]).length===(x.match(/\)/g)||[]).length});

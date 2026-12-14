@@ -87,7 +87,7 @@ body{margin:0;background:#d9dce1;color:var(--nv);font:15px/1.5 "Pretendard Varia
   var c3=checks.slice(0,2);
   var kind=VIL?"햇빛소득마을 · 주민참여형 태양광 입지검토":"태양광 발전사업(일반 RPS) 입지검토";
   var boxTxt=VIL?"주민참여형 — 주택 이격거리 적용 제외":"일반 RPS — "+gun+" 조례 이격거리 적용";
-  var stats=[["설치 장소 · 부지 면적",P.length+"필지 · "+n(O.total)+"㎡",zoneOne||"-"],["설치 가능 면적",n(O.ok)+"㎡ ("+pct(O.ok)+"%)",O.cau>=1?"1차 후보 "+n(sure)+"㎡ · 협의 "+n(O.cau)+"㎡":"협의 필요 구간 없음"],["계획 규모",LY?"약 "+n(LY.kwp,1)+"kWp":"-",LY?Math.round(LY.kw*1000)+"Wp × "+n(LY.mods)+"장":""],["연 발전량(예시)",LY?"약 "+n(LY.kwp*3.5*365/1000)+"MWh":"-","하루 3.5시간 기준"]];
+  var stats=[["설치 장소 · 부지 면적",P.length+"필지 · "+n(O.total)+"㎡",zoneOne||"-"],["설치 가능 면적",n(O.ok)+"㎡ ("+pct(O.ok)+"%)",O.cau>=1?"확실 "+n(sure)+"㎡ · 협의 "+n(O.cau)+"㎡":"협의 필요 구간 없음"],["계획 규모",LY?"약 "+n(LY.kwp,1)+"kWp":"-",LY?Math.round(LY.kw*1000)+"Wp × "+n(LY.mods)+"장":""],["연 발전량(예시)",LY?"약 "+n(LY.kwp*3.5*365/1000)+"MWh":"-","하루 3.5시간 기준"]];
   var dRows=LY?[["모듈 규격",Math.round(LY.kw*1000)+"Wp ("+Math.round(LY.l*1000)+"×"+Math.round(LY.w*1000)+"mm)"],["어레이","세로 "+LY.rows+"단 · 정남향 · "+LY.tilt+"°"],["음영각 · 열 피치",LY.shade+"° · "+LY.pitch.toFixed(2)+"m"],["모듈 간격 · 경계 이격",Math.round(LY.mg*1000)+"mm · "+LY.set+"m"]]:[];
   var blk=LY?(LY.blocks?LY.blocks+"개 구역 · ":"")+"테이블 "+LY.tables+"개"+(LY.show?"":" (도면은 잠금 상태라 생략)"):"";
 
@@ -110,7 +110,7 @@ body{margin:0;background:#d9dce1;color:var(--nv);font:15px/1.5 "Pretendard Varia
     tx(s,0.67,6.15,7,0.3,LY&&LY.show?"배치 예시 (예비 · 평지·정남향 가정)":"부지 경계 (모듈 배치는 잠금 상태라 생략)",{sz:13,c:GR});
     s=sl("사전 검토 자료 · 확정 판정 아님");title(s,"부지 예비 검토");s.tbl={x:0.67,y:1.25,w:12,colW:[3.2,6.8,2.0],rowH:0.5,sz:20,head:["항목","예비 검토","상태"],rows:rows.map(function(r){return [{t:r[0],b:1},{t:r[1]},{t:r[2],b:1,c:r[3]?OK:OR}]})};
     if(LY){s=sl("개략 배치 (예비)");title(s,"모듈 배치 설계");
-      [["모듈 수량",n(LY.mods)+"장",LY.name],["설치 용량",LY.kwp.toLocaleString("ko-KR",{maximumFractionDigits:3})+" kWp","테이블 "+LY.tables+"개"],["배치 범위",LY.cau?"1차 후보+조건부":"1차 후보 구역만","경계 이격 "+LY.set+"m"]].forEach(function(x,k){var xx=0.67+k*4.05;bx(s,xx,1.35,3.85,1.6,LT);tx(s,xx+0.25,1.45,3.4,0.35,x[0],{sz:15,c:GR});tx(s,xx+0.25,1.8,3.5,0.65,x[1],{sz:32,f:HF,b:1,c:NV});tx(s,xx+0.25,2.48,3.4,0.35,x[2],{sz:15,c:DK})});
+      [["모듈 수량",n(LY.mods)+"장",LY.name],["설치 용량",LY.kwp.toLocaleString("ko-KR",{maximumFractionDigits:3})+" kWp","테이블 "+LY.tables+"개"],["배치 범위",LY.cau?"확실+신중검토":"확실 구역만","경계 이격 "+LY.set+"m"]].forEach(function(x,k){var xx=0.67+k*4.05;bx(s,xx,1.35,3.85,1.6,LT);tx(s,xx+0.25,1.45,3.4,0.35,x[0],{sz:15,c:GR});tx(s,xx+0.25,1.8,3.5,0.65,x[1],{sz:32,f:HF,b:1,c:NV});tx(s,xx+0.25,2.48,3.4,0.35,x[2],{sz:15,c:DK})});
       s.tbl={x:0.67,y:3.2,w:12,colW:[4.0,8.0],rowH:0.5,sz:20,head:["설계 항목","값"],rows:dRows.map(function(r){return [{t:r[0]},{t:r[1]}]})};
       bx(s,0.67,5.95,12,0.7,LT);tx(s,0.9,5.95,11.5,0.7,blk,{sz:22,c:DK})}
     s=sl("공고문·조례로 최종 확인");title(s,"확인할 사항과 추진 순서");

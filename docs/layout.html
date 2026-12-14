@@ -123,9 +123,6 @@ td.hl{color:#c0392b;font-weight:800}
   var allLL=[];O.P.forEach(function(p){p.rings.forEach(function(r){r.forEach(function(v){allLL.push([v[1],v[0]])})})});
   function fit(){map.invalidateSize();var tb=$("tb"),sz=map.getSize(),tw=tb&&tb.style.display!=="none"?tb.offsetWidth:0,th=tw?tb.offsetHeight:0,side=sz.x-tw>sz.y-th*0.9;map.fitBounds(L.latLngBounds(allLL),{paddingTopLeft:[50,50],paddingBottomRight:!tw?[50,50]:side?[tw+40,40]:[40,th+30],maxZoom:19,animate:false})}fit();setTimeout(fit,200);window.addEventListener("resize",function(){map.invalidateSize()});
   var mods=L.layerGroup().addTo(map);
-  /* 입지검토와 같은 칸 분류를 옅게 깔기(빨강 법적금지·입지회피, 진빨강 사업부지 제외, 회색 자료 미확인, 노랑 신중검토, 옅은 빨강·노랑 = 협의 비대상 참고지역) */
-  try{if(O.X&&O.dlon){var ZR=new L.Canvas({padding:.5}),ZF={2:["#e01b1b",.3],3:["#7a1f17",.32],4:["#9e9e9e",.45],1:["#ffd400",.25],5:["#e01b1b",.14],6:["#ffd400",.14]};O.X.forEach(function(r){var f=ZF[r[3]];if(!f)return;var lo0=O.B[0]+sh.dx+r[1]*O.dlon,lo1=O.B[0]+sh.dx+(r[2]+1)*O.dlon,la0=O.B[1]+sh.dy+r[0]*O.dlat;L.rectangle([[la0,lo0],[la0+O.dlat,lo1]],{renderer:ZR,stroke:false,fillColor:f[0],fillOpacity:f[1],interactive:false}).addTo(map)});
-    setTimeout(function(){var lg=document.querySelector(".lgd");if(lg)lg.insertAdjacentHTML("beforeend","<div><i style='height:10px;background:rgba(224,27,27,.45)'></i>법적 금지·입지회피</div><div><i style='height:10px;background:rgba(158,158,158,.6)'></i>자료 미확인</div><div><i style='height:10px;background:rgba(255,212,0,.45)'></i>신중검토·참고지역(조건부)</div>")},0)}}catch(_){}
 
   function draw(){var UL=!!(window.LDET&&LDET.ok());$("btnLd").textContent=UL?"🔒 잠그기":"🔒 상세 보기";Array.prototype.forEach.call(document.querySelectorAll(".det2"),function(x){x.style.display=UL?"":"none"});
     if(!UL){mods.clearLayers();$("lgMod").parentNode.style.display="none";
@@ -142,7 +139,7 @@ td.hl{color:#c0392b;font-weight:800}
     rs.forEach(function(r,i){var L0=byR[r],cnt=L0.reduce(function(a,t){return a+t.c*O.rows-(t.l?O.rows-t.l:0)},0),xw=Math.min.apply(null,L0.map(function(t){return t.x})),y=L0[0].y+M.dep/2;lines.push(cnt);
     });
     var units=LY.mods/O.rows;
-    var rowsHTML=[["대상부지 면적","약 "+n(O.total)+" m²"],["배치 범위",cau&&O.L[key+"_c"]?"설치 가능 + 신중검토 구역 (협의 통과 전제)":"1차 검토상 설치 가능 후보 구역만 — 조건부 "+n(O.cau)+" m² 제외"],["모듈",M.name+"<br>"+n(M.l*1000)+" × "+n(M.w*1000)+" × 30 mm"],
+    var rowsHTML=[["대상부지 면적","약 "+n(O.total)+" m²"],["배치 범위",cau&&O.L[key+"_c"]?"설치 가능 + 신중검토 구역 (협의 통과 전제)":"설치 가능(확실) 구역만 — 신중검토 "+n(O.cau)+" m² 제외"],["모듈",M.name+"<br>"+n(M.l*1000)+" × "+n(M.w*1000)+" × 30 mm"],
       ["모듈 수량","<b>"+n(LY.mods)+" 장</b>",1],["설비 용량","<b>"+n(LY.mods*M.kw,2)+" kWp</b>",1],["어레이 구성","세로(Portrait) "+O.rows+"단, 정남향"],["어레이 수",rs.length+" 열 / "+n(Math.floor(LY.mods/O.rows))+" 조("+O.rows+"장 1조)"+(LY.mods%O.rows?" + "+(LY.mods%O.rows)+"장":"")+" · 테이블 "+LY.tables+"개("+O.tcol+"열 이하)"],
       ["모듈 경사각",O.tilt+"°"],["음영각(설계 태양고도)",O.shade+"°"],["어레이 경사길이",M.LS.toFixed(2)+" m"],["어레이 수평길이",M.dep.toFixed(2)+" m"],["전·후단 높이차",M.H.toFixed(2)+" m"],
       ["어레이 간 이격거리",(Math.ceil(M.gap*100)/100).toFixed(2)+" m"],["어레이 피치(앞열~뒷열)",M.pitch.toFixed(2)+" m"],["경계 이격거리",O.set.toFixed(1)+" m"],["모듈 간 간격",(O.mg*1000)+" mm"],["테이블 간 간격",O.tgap+" m (가정)"]];
@@ -150,7 +147,7 @@ td.hl{color:#c0392b;font-weight:800}
     var gap2=(Math.ceil(M.gap*100)/100).toFixed(2),inC=cau&&O.L[key+"_c"];
     $("tb").innerHTML="<div class='ttl'>태양광 발전설비 배치도</div><table>"+
       "<tr><th>사업 위치</th><td colspan='3'>"+esc(O.addr)+"</td></tr>"+
-      "<tr><th>부지 면적</th><td>약 "+n(O.total)+" m²</td><th style='width:4.6em'>배치 범위</th><td>"+(inC?"1차 후보+조건부":"1차 후보 구역만")+"</td></tr>"+
+      "<tr><th>부지 면적</th><td>약 "+n(O.total)+" m²</td><th style='width:4.6em'>배치 범위</th><td>"+(inC?"확실+신중검토":"확실 구역만")+"</td></tr>"+
       "<tr><th>모듈</th><td colspan='3'>"+esc(M.name)+" ("+n(M.l*1000)+"×"+n(M.w*1000)+"×30)</td></tr>"+
       "<tr><th>수량·용량</th><td colspan='3' class='hl'>"+n(LY.mods)+" 장 · "+(Math.round(LY.mods*M.kw*1000)/1000).toLocaleString("ko-KR",{minimumFractionDigits:2,maximumFractionDigits:3})+" kWp"+(LY.short?" <span style='font-size:.85em'>(목표 "+n(LY.target)+"장보다 "+n(LY.short)+"장 부족)</span>":"")+"</td></tr>"+
       "<tr><th>어레이</th><td colspan='3'>세로 "+O.rows+"단 · 정남향 · 모듈각 "+O.tilt+"° · 음영각 "+O.shade+"° · "+rs.length+"열 / 테이블 "+LY.tables+"개</td></tr>"+
