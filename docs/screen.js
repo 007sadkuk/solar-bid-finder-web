@@ -20,7 +20,7 @@
   function inB(p, b) { return p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]; }
   /* 생태자연도 캐시: 큰 응답은 저장 안 함, eco: 키는 최근 15개만 — 보고서 넘기기용 저장공간 확보 */
   function ecoTrim() { try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("eco:") === 0) { var t = 0, v = localStorage.getItem(k); if (v.length > 400000) { localStorage.removeItem(k); i--; continue; } try { t = JSON.parse(v).t || 0; } catch (_) {} ks.push([k, t]); } } ks.sort(function (a, b) { return b[1] - a[1]; }); ks.slice(14).forEach(function (x) { localStorage.removeItem(x[0]); }); } catch (_) {} }
-  window.ecoTrim = ecoTrim;
+  window.ecoTrim = ecoTrim; setTimeout(ecoTrim, 1500);
   function tm5186(lon, lat) { var a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f), ep2 = e2 / (1 - e2), lat0 = 38 * Math.PI / 180, lon0 = 127 * Math.PI / 180;
     function M(p) { return a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * p) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * p)); }
     var p = lat * Math.PI / 180, l = lon * Math.PI / 180, N = a / Math.sqrt(1 - e2 * Math.pow(Math.sin(p), 2)), T = Math.pow(Math.tan(p), 2), C = ep2 * Math.pow(Math.cos(p), 2), A = (l - lon0) * Math.cos(p);
