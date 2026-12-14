@@ -414,8 +414,8 @@
     // c) 법정보호종
     var ex = D.eco.extra, sm1 = ex ? A(function (c) { return c.x && c.x.smld === "1"; }) : 0, sm2 = ex ? A(function (c) { return c.x && c.x.smld === "2"; }) : 0,
       smN = {}; D.cells.forEach(function (c) { if (c.x && c.x.smldNm) smN[c.x.smldNm] = 1; });
-    V(G, "c", "멸종위기 야생생물·천연기념물 등 법정보호종 서식지·산란처·철새도래지", !ex ? "수동확인필요" : sm1 ? "회피" : sm2 ? "수동확인필요" : "해당없음(생태자연도 기준)", ex ? (sm1 || sm2 || null) : null,
-      ex ? (sm1 ? "생태자연도 '멸종위기 야생생물 서식' 평가 1등급 구간 " + sm1.toLocaleString() + "㎡" + (Object.keys(smN).length ? "(" + Object.keys(smN).join(", ") + ")" : "") + " — 서식 확인 지역. " : "생태자연도 멸종위기종 평가 1등급(서식 확인) 구간 없음. ") + (sm2 ? "평가 2등급(주변 서식 가능) " + sm2.toLocaleString() + "㎡. " : "") + "생태자연도에 반영 안 된 서식지·철새도래지는 현지조사로만 확인 가능" : "공개 위치 데이터 없음 — Apps Script를 새 코드로 배포하면 생태자연도 멸종위기종 평가가 자동 반영됨. 그 전에는 에코뱅크 '멸종위기 야생 생물 서식 여부'로 확인",
+    V(G, "c", "멸종위기 야생생물·천연기념물 등 법정보호종 서식지·산란처·철새도래지", !ex ? "수동확인필요" : (sm1 || sm2) ? "회피" : "해당없음(생태자연도 기준)", ex ? ((sm1 + sm2) || null) : null,
+      ex ? (sm1 ? "생태자연도 '멸종위기 야생생물 서식' 평가 1등급 구간 " + sm1.toLocaleString() + "㎡" + (Object.keys(smN).length ? "(" + Object.keys(smN).join(", ") + ")" : "") + " — 서식 확인 지역. " : "생태자연도 멸종위기종 평가 1등급(서식 확인) 구간 없음. ") + (sm2 ? "평가 2등급(주변 서식 가능) " + sm2.toLocaleString() + "㎡도 회피로 보고 설치에서 뺌(사내 보수 기준 — 협의지침은 '서식지'만 명시). " : "") + "생태자연도에 반영 안 된 서식지·철새도래지는 현지조사로만 확인 가능" : "공개 위치 데이터 없음 — Apps Script를 새 코드로 배포하면 생태자연도 멸종위기종 평가가 자동 반영됨. 그 전에는 에코뱅크 '멸종위기 야생 생물 서식 여부'로 확인",
       "지침 입지회피 3", "국립생태원 생태자연도(멸종위기종 평가)");
     // d) 생태자연도 1등급
     var a1 = ecoOK ? sum(function (c) { return c.e === "1"; }) : null;
@@ -635,7 +635,7 @@
       else if (c.st === 2 && c.s !== null && c.s >= S.avoid) r = "경사 15° 이상 산림";
       else if (c.st === 3) r = "식생등급 자료 없음(안전하게 제외)";
       if (!r && !GATE && san.indexOf(c.p) >= 0 && c.hz !== null && c.hz !== undefined && c.hz <= 2) r = "산사태위험 1·2등급";
-      if (!r && !GATE && c.x && c.x.smld === "1") r = "멸종위기종 서식";
+      if (!r && !GATE && c.x && (c.x.smld === "1" || c.x.smld === "2")) r = "멸종위기종 서식(생태자연도 평가 " + c.x.smld + "등급)";
       if (!r && !GATE && rgNear) r = "정맥 100m 안";
       if (!r && homesIn.length) { var lo = D.B[0] + (c.ix + 0.5) * D.dlon + sh.dx, la = D.B[1] + (c.iy + 0.5) * D.dlat + sh.dy;
         if (homesIn.some(function (h) { return Math.hypot((h.c[1] - lo) * kx, (h.c[0] - la) * ky) < Dist; })) r = "주택 " + Dist + "m 이격"; }
