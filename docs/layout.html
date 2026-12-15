@@ -129,6 +129,19 @@ td.hl{color:#c0392b;font-weight:800}
       $("tb").innerHTML="<div class='ttl'>태양광 발전설비 배치도</div><table><tr><th>사업 위치</th><td colspan='3'>"+esc(O.addr)+"</td></tr><tr><th>부지 면적</th><td colspan='3'>약 "+n(O.total)+" m²</td></tr><tr class='ft'><td>작성</td><td>(주)금호테크닉스</td><td>일자</td><td>"+esc(O.at)+"</td></tr></table>";
       $("sum").innerHTML="";$("sNote").textContent="";return}
     $("lgMod").parentNode.style.display="";
+    /* 법면 통판(입지검토에서 「법면 통판」으로 만든 배치): 모듈을 경사 따라 줄 간격 없이 붙인 사각형 그대로 그림 */
+    if(O.tp){var M=O.mods[key],id=key+(cau&&O.L[key+"_c"]?"_c":""),L0=O.L[id]||{Q:[]},QQ=(L0.Q||[]).slice(),TG=TKW?Math.floor(TKW/M.kw+1e-9):TG0,sh0=0;
+      if(TG&&QQ.length>TG){QQ=QQ.slice(QQ.length-TG)}else if(TG)sh0=TG-QQ.length;lay={mods:QQ.length,T:[]};mods.clearLayers();$("chkCau").disabled=!O.L[key+"_c"];$("lgFill").style.display="none";$("lgCau").style.display=QQ.some(function(q){return q[1]})?"":"none";
+      $("lgMod").textContent="태양광 모듈 ("+M.name.replace(/^\S+\s/,"")+")";var RQ=new L.Canvas({padding:.5});
+      QQ.forEach(function(q){L.polygon(q[0].map(function(p){return ll(p[0],p[1])}),{renderer:RQ,color:q[1]?"#fff3a0":"#a9bdf0",weight:.6,fillColor:q[1]?"#9c7400":"#1f3f9e",fillOpacity:.95,interactive:false}).addTo(mods)});
+      var kwp=(Math.round(QQ.length*M.kw*1000)/1000).toLocaleString("ko-KR",{minimumFractionDigits:2,maximumFractionDigits:3}),inC=cau&&O.L[key+"_c"],tp=O.tp;
+      $("sum").innerHTML=[["대상부지 면적","약 "+n(O.total)+" m²"],["배치 범위",inC?"설치 가능 + 신중검토 구역 (협의 통과 전제)":"설치 가능(확실) 구역만"],["모듈",M.name+"<br>"+n(M.l*1000)+" × "+n(M.w*1000)+" × 30 mm"],["모듈 수량","<b>"+n(QQ.length)+" 장</b>",1],["설비 용량","<b>"+kwp+" kWp</b>",1],
+        ["어레이 구성","법면 통판 — 경사 따라 한판 부착 · 모듈 가로 눕힘 · 줄 간격 없음 · "+(L0.rowsN||"-")+"단(줄)"],["법면 경사",tp.tilt+"° ("+esc(tp.tSrc||"")+")"],["법면 방향",tp.dir+"향 "+tp.asp+"° ("+esc(tp.aSrc||"")+")"],["경계 이격거리",O.set.toFixed(1)+" m"],["모듈 간 간격",(O.mg*1000)+" mm"]].map(function(r){return "<tr><th>"+r[0]+"</th><td"+(r[2]?" class='hl'":"")+">"+r[1]+"</td></tr>"}).join("");
+      $("tb").innerHTML="<div class='ttl'>태양광 발전설비 배치도</div><table><tr><th>사업 위치</th><td colspan='3'>"+esc(O.addr)+"</td></tr><tr><th>부지 면적</th><td>약 "+n(O.total)+" m²</td><th style='width:4.6em'>배치 범위</th><td>"+(inC?"확실+신중검토":"확실 구역만")+"</td></tr>"+
+        "<tr><th>모듈</th><td colspan='3'>"+esc(M.name)+" ("+n(M.l*1000)+"×"+n(M.w*1000)+"×30)</td></tr><tr><th>수량·용량</th><td colspan='3' class='hl'>"+n(QQ.length)+" 장 · "+kwp+" kWp"+(sh0?" <span style='font-size:.85em'>(목표보다 "+n(sh0)+"장 부족)</span>":"")+"</td></tr>"+
+        "<tr><th>어레이</th><td colspan='3'>법면 경사 따라 한판 부착(통판) · 모듈 가로 눕힘 · 경사 "+tp.tilt+"° · "+tp.dir+"향("+tp.asp+"°) · 줄 간격 없음</td></tr><tr><th>간격(m)</th><td colspan='3'>경계 이격 "+O.set.toFixed(1)+" · 모듈 간 "+(O.mg*1000)+"mm · 블록 안 줄 간격 없음</td></tr>"+
+        "<tr class='ft'><td>작성</td><td>(주)금호테크닉스</td><td>일자</td><td>"+esc(O.at)+"</td></tr></table><div class='nt'>검토용 개략 배치(법면 경사·방향은 격자·도로선으로 자동 판정, 배수로·소단·점검 통로·반사광 미반영). 경계는 연속지적도 기준. 허가 서류의 장수·용량은 따로 확정.</div>";
+      $("sNote").innerHTML=(O.L[key+"_c"]&&!cau?"신중검토 구역까지 배치하면 "+n((O.L[key+"_c"].Q||[]).length)+"장 · "+n((O.L[key+"_c"].Q||[]).length*M.kw,2)+" kWp<br>":"")+"법면 경사 "+tp.tilt+"°, "+tp.dir+"향 "+tp.asp+"° 기준 — 실제 값은 측량으로 확인";return}
     var M=O.mods[key],id=key+(cau&&O.L[key+"_c"]?"_c":""),LY=trimL(O.L[id],M);lay=LY;$("lgFill").style.display=LY.fillUsed?"":"none";$("lgCau").style.display=LY.T.some(function(t){return t.cu})?"":"none";mods.clearLayers();$("chkCau").disabled=!O.L[key+"_c"];
     $("lgMod").textContent="태양광 모듈 ("+M.name.replace(/^\S+\s/,"")+")";
     var ct=Math.cos(O.tilt*d2r),ml=M.l*ct,mstep=(M.l+O.mg)*ct,R=new L.Canvas({padding:.5});

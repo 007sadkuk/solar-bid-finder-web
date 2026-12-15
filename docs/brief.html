@@ -88,7 +88,7 @@ body{margin:0;background:#d9dce1;color:var(--nv);font:15px/1.5 "Pretendard Varia
   var kind=VIL?"햇빛소득마을 · 주민참여형 태양광 입지검토":"태양광 발전사업(일반 RPS) 입지검토";
   var boxTxt=VIL?"주민참여형 — 주택 이격거리 적용 제외":"일반 RPS — "+gun+" 조례 이격거리 적용";
   var stats=[["설치 장소 · 부지 면적",P.length+"필지 · "+n(O.total)+"㎡",zoneOne||"-"],["설치 가능 면적",n(O.ok)+"㎡ ("+pct(O.ok)+"%)",O.cau>=1?"확실 "+n(sure)+"㎡ · 협의 "+n(O.cau)+"㎡":"협의 필요 구간 없음"],["계획 규모",LY?"약 "+n(LY.kwp,1)+"kWp":"-",LY?Math.round(LY.kw*1000)+"Wp × "+n(LY.mods)+"장":""],["연 발전량(예시)",LY?"약 "+n(LY.kwp*3.5*365/1000)+"MWh":"-","하루 3.5시간 기준"]];
-  var dRows=LY?[["모듈 규격",Math.round(LY.kw*1000)+"Wp ("+Math.round(LY.l*1000)+"×"+Math.round(LY.w*1000)+"mm)"],["어레이","세로 "+LY.rows+"단 · 정남향 · "+LY.tilt+"°"],["음영각 · 열 피치",LY.shade+"° · "+LY.pitch.toFixed(2)+"m"],["모듈 간격 · 경계 이격",Math.round(LY.mg*1000)+"mm · "+LY.set+"m"]]:[];
+  var dRows=LY?[["모듈 규격",Math.round(LY.kw*1000)+"Wp ("+Math.round(LY.l*1000)+"×"+Math.round(LY.w*1000)+"mm)"],["어레이",LY.tp?"법면 통판 · 경사 "+LY.tp.tilt+"° · "+LY.tp.dir+"향("+LY.tp.asp+"°) · 줄 간격 없음":"세로 "+LY.rows+"단 · 정남향 · "+LY.tilt+"°"],["음영각 · 열 피치",LY.shade+"° · "+LY.pitch.toFixed(2)+"m"],["모듈 간격 · 경계 이격",Math.round(LY.mg*1000)+"mm · "+LY.set+"m"]]:[];
   var blk=LY?(LY.blocks?LY.blocks+"개 구역 · ":"")+"테이블 "+LY.tables+"개"+(LY.show?"":" (도면은 잠금 상태라 생략)"):"";
 
   /* ── 같은 배치(인치 좌표)로 HTML·PPT 둘 다 그림 ── */
@@ -133,6 +133,7 @@ body{margin:0;background:#d9dce1;color:var(--nv);font:15px/1.5 "Pretendard Varia
       function path(rings,stroke,w,dash){g.save();g.strokeStyle=stroke;g.lineWidth=w;g.setLineDash(dash||[]);rings.forEach(function(r){g.beginPath();r.forEach(function(v,i){var q=P2(v[0],v[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.stroke()});g.restore()}
       function geomRings(gj){var o=[];if(!gj)return o;var gm=gj.geometry||gj;if(gm.type==="Polygon")o.push(gm.coordinates[0]);if(gm.type==="MultiPolygon")gm.coordinates.forEach(function(p){o.push(p[0])});return o}
       P.forEach(function(p){path(p.rings,"rgba(255,255,255,.85)",1.2,[4,4])});
+      if(LY&&LY.show&&LY.Q&&LY.Q.length){var sq=O.sh||{dx:0,dy:0};LY.Q.forEach(function(qq){g.beginPath();qq[0].forEach(function(p,i){var a=P2(O.B[0]+sq.dx+p[0]/O.kx,O.B[1]+sq.dy+p[1]/O.ky);if(i)g.lineTo(a[0],a[1]);else g.moveTo(a[0],a[1])});g.closePath();g.fillStyle=qq[1]?"#9c7400":"#1f3f9e";g.fill()})}
       if(LY&&LY.show&&LY.T&&LY.T.length){var sh=O.sh||{dx:0,dy:0},d2r=Math.PI/180,ct=Math.cos(LY.tilt*d2r),ml=LY.l*ct,ms=(LY.l+LY.mg)*ct;
         function ll(x,y){return [O.B[0]+sh.dx+x/O.kx,O.B[1]+sh.dy+y/O.ky]}
         LY.T.forEach(function(t){for(var j=0;j<t.c;j++)for(var k=0;k<(j===t.c-1&&t.l?t.l:LY.rows);k++){var x0=t.x+j*LY.colW,y0=t.y+k*ms,a=P2.apply(null,ll(x0,y0)),b=P2.apply(null,ll(x0+LY.w,y0+ml));

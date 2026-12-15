@@ -246,9 +246,9 @@
       var rl = [q[0] + dx, q[1] + dy], eg = null, ev = null, epn = "", ex = null, evl = null;
       if (eco.f) { var t = tm5186(rl[0], rl[1]); for (var e = 0; e < eco.f.length && !eg; e++) if (eco.f[e].rs.some(function (o) { return inB(t, o.b) && pip(t, o.r); })) { eg = eco.f[e].g; ev = eco.f[e].v || null; epn = eco.f[e].pn; ex = eco.f[e].x; evl = eco.f[e].vl; } }
       var vt = null; if (vtn.f) { var t2 = tm5186(rl[0], rl[1]); for (var e2 = 0; e2 < vtn.f.length; e2++) if (vtn.f[e2].g !== null && vtn.f[e2].rs.some(function (o) { return inB(t2, o.b) && pip(t2, o.r); })) { vt = vtn.f[e2].g; break; } }
-      var sl = null, el = null;
-      if (!demErr) { el = elev(rl[0], rl[1]); if (!isFinite(el)) el = null; var gx = (elev(rl[0] + H / kx, rl[1]) - elev(rl[0] - H / kx, rl[1])) / (2 * H), gy = (elev(rl[0], rl[1] + H / ky) - elev(rl[0], rl[1] - H / ky)) / (2 * H); if (isFinite(gx) && isFinite(gy)) sl = Math.atan(Math.hypot(gx, gy)) * 180 / Math.PI; }
-      cells.push({ ix: ix, iy: iy, p: pi, z: zn, ag: ag, e: eg, v: ev, pn: epn, x: ex, s: sl, vt: vt, vl: evl, el: el, mx: (q[0] - B[0]) * kx, my: (q[1] - B[1]) * ky });
+      var sl = null, el = null, asp = null;
+      if (!demErr) { el = elev(rl[0], rl[1]); if (!isFinite(el)) el = null; var gx = (elev(rl[0] + H / kx, rl[1]) - elev(rl[0] - H / kx, rl[1])) / (2 * H), gy = (elev(rl[0], rl[1] + H / ky) - elev(rl[0], rl[1] - H / ky)) / (2 * H); if (isFinite(gx) && isFinite(gy)) { sl = Math.atan(Math.hypot(gx, gy)) * 180 / Math.PI; asp = (Math.atan2(-gx, -gy) * 180 / Math.PI + 360) % 360; } }
+      cells.push({ ix: ix, iy: iy, p: pi, z: zn, ag: ag, e: eg, v: ev, pn: epn, x: ex, s: sl, as: asp, vt: vt, vl: evl, el: el, mx: (q[0] - B[0]) * kx, my: (q[1] - B[1]) * ky });
     }
     // 칸 면적: 필지마다 실제 면적에 맞춤
     P.forEach(function (p, i) { var n = cells.filter(function (c) { return c.p === i; }).length; p.cellA = n ? p.area / n : 0; p.n = n; });
@@ -329,12 +329,12 @@
     var realRings = []; P.forEach(function (p) { p.rings.forEach(function (o) { realRings.push(o.r.map(function (v) { return [v[0] + dx, v[1] + dy]; })); }); });
     var houses = [];
     // 실제 도로(수치지형도 도로중심선): 사업지 경계 10m 안 도로의 폭·종류 — 지적상 도로와 별개로 '현황도로' 확인
-    var acc = { ok: false, list: [] };
+    var acc = { ok: false, list: [], lines: [] };
     try { var rdc = await allFeatures("LT_L_N3A0020000", pad(Breal, 30), 2);
       rdc.forEach(function (f) { var G = f.geometry || {}, ls = G.type === "LineString" ? [G.coordinates] : G.type === "MultiLineString" ? G.coordinates : []; var pr = f.properties || {}, d = Infinity;
         ls.forEach(function (l) { l.forEach(function (v) { realRings.forEach(function (r) { var dd = pip(v, r) ? 0 : ringDist(v, r, kx, ky); if (dd < d) d = dd; }); });
           realRings.forEach(function (r) { r.forEach(function (v) { for (var i = 0; i < l.length - 1; i++) { var dd = segDist(v, l[i], l[i + 1], kx, ky); if (dd < d) d = dd; } }); }); });
-        if (d <= 10) acc.list.push({ d: Math.round(d * 10) / 10, w: +pr.rvwd || 0, k: pr.rddv || "", pv: pr.pvqt || "", nm: pr.rdnm || pr.name || "" }); });
+        if (d <= 10) acc.list.push({ d: Math.round(d * 10) / 10, w: +pr.rvwd || 0, k: pr.rddv || "", pv: pr.pvqt || "", nm: pr.rdnm || pr.name || "" }); if (d <= 30) acc.lines.push({ k: pr.rddv || "", w: +pr.rvwd || 0, nm: pr.rdnm || "", ls: ls }); });
       var seen = {}; acc.list.forEach(function (a) { a.e = Math.max(0, Math.round((a.d - a.w / 2) * 10) / 10); var k = a.k + "|" + a.w + "|" + a.nm; if (!seen[k] || a.e < seen[k].e) seen[k] = a; });
       acc.list = Object.keys(seen).map(function (k) { return seen[k]; }); acc.list.sort(function (a, b) { return b.w - a.w; }); acc.ok = true; } catch (e) { acc.err = e.message; }
     var _hb = await bldUseP, bldUse = _hb.bldUse; houses = _hb.houses;
@@ -618,7 +618,8 @@
     var infRe = ((R.groups || []).filter(function (g) { return g.k === "infra"; })[0] || {}).re, infP = {}, infPart = {};
     /* 고속도로 유휴부지(법면·IC 부지 등) 임대 사업: 도로구역 안이 사업 전제이므로 도로구역 '포함'을 설치 불가로 보지 않음(도로관리청 임대·도로점용허가 전제) */
     var RDL = !!(opt && opt.roadLease), rdlP = {}, rdlGu = {};
-    P.forEach(function (p, i) { if (RDL && p.jcode === "도") rdlP[i] = 1; /* 구거는 실제 물이 흐르는 곳이 있어 배치에서 뺌(2026.12.15 사용자 확인) */ /* 도로구역 임대 사업이면 지목 도로(법면 등)도 계산 — 도로관리청 임대·도로점용허가 전제 */
+    P.forEach(function (p, i) { var GX = (opt && opt.guEx) || []; if (RDL && p.jcode === "도") rdlP[i] = 1; else if (RDL && p.jcode === "구" && GX.indexOf(p.jibun) < 0) { rdlP[i] = 1; rdlGu[i] = 1; } /* 구거: 도로구역 임대면 기본 포함, 물이 흐르는 구거는 사용자가 골라 뺌 */
+      else if (RDL && p.jcode === "구") { infP[i] = "지목 구거(물 흐름 — 사용자 지정, 설치 불가)"; return; } /* 도로구역 임대 사업이면 지목 도로(법면 등)도 계산 — 도로관리청 임대·도로점용허가 전제 */
       else if (/^(천|구|도|철|제|유)$/.test(p.jcode)) { infP[i] = "지목 " + p.jimok + "(설치 불가)"; return; }
       if (infRe && Array.isArray(p.ned)) p.ned.forEach(function (x) { if (!infRe.test(x[0]) || /^(국가하천|지방\d?급?하천|소하천)$/.test(x[0])) return; /* 하천 이름(지방1급하천 등)은 하천과 관련 있다는 표시라 범위는 「하천구역」 포함·저촉으로 판단 */ if (RDL && /^도로구역$/.test(x[0])) { rdlP[i] = 1; return; } if (x[1] === "1" && !infP[i]) infP[i] = x[0] + " 포함(필지 전체)"; else if (x[1] === "2") (infPart[i] = infPart[i] || []).push(x[0]); }); });
     D.infPart = infPart; var alsoL = {}; P.forEach(function (p, i) { if (infP[i] && legalI[i]) alsoL[legalI[i]] = (alsoL[legalI[i]] || []).concat([p.jibun]); });
@@ -675,7 +676,7 @@
     if (mAll !== null && san.length) rows.push({ g: G3, id: "s7", t: "산지 평균경사도 15° 이하(태양광 산지일시사용, 산지관리법 시행령 별표3의2)", v: mRest !== null && mRest > 15 ? (carve.san ? "주의(가파른 구간 " + carve.san.toLocaleString() + "㎡ 빼면 가능)" : "회피") : mAll > 15 ? "주의(전체 평균 15° 초과)" : "해당없음", a: null,
       d: (carve.san ? "회피 구간을 뺀 산지 평균 약 " + mRest.toFixed(1) + "°로 15°를 넘어, 가장 가파른 칸부터 " + carve.san.toLocaleString() + "㎡를 빼서 나머지 평균을 약 " + (carve.sanM != null ? carve.sanM.toFixed(1) : "?") + "°로 맞췄습니다(빼는 구간은 사업부지·일시사용 신청 면적에서 제외). [실무] 이렇게 신청 면적을 줄여 평균경사도를 맞추는 방식은 허가청이 받아주는지 사전 확인 필요. " : "") + (mAll > 15 && !(mRest > 15) ? "필지 전체로 보면 15° 초과 — 가파른 구간을 빼고 계획해야 허가 기준 충족. " : "") + "산지 전체 평균 약 " + mAll.toFixed(1) + "°" + (mRest !== null && Math.abs(mRest - mAll) > 0.05 ? ", 회피 구간을 뺀 나머지 평균 약 " + mRest.toFixed(1) + "°" : "") + " (" + slopeSrc() + " 칸 평균 — 허가용 평균경사도 조사서와 산정 방식이 다를 수 있음)", b: "산지관리법 시행령 별표3의2", src: slopeSrc() });
     var total = Math.round(area(P)), ok = Math.max(0, Math.round(total - noA));
-    var cond = preCond.slice(); if (RDL && Object.keys(rdlGu).length) cond.unshift("구거 필지도 배치에 넣음: " + Object.keys(rdlGu).map(function (i) { return P[i].jibun; }).join(", ") + " — [확인 필요] 소유자(도로공사·농어촌공사·국공유)에 따라 도로점용·목적외 사용승인·국공유재산 사용허가가 필요하고, 물이 흐르는 배수로면 기능을 막지 않는 구조로 설계해야 함. 구거 상부 태양광 허가 근거를 새로 만드는 법 개정은 추진 중(통과 여부 확인 필요)"); if (RDL && Object.keys(rdlAg).length) cond.unshift("도로 부지(지목 도로) 농업진흥구역 걸침은 설치 가능으로 계산: " + Object.keys(rdlAg).map(function (i) { return P[i].jibun; }).join(", ") + " — 고속도로 법면은 농업진흥구역이어도 설치 가능하다는 확인(사용자 전달)을 전제로 함. [확인 필요] 한국도로공사·시 농지부서 공문으로 확인"); if (RDL && Object.keys(rdlP).length) cond.unshift("도로구역 안 사업(고속도로 유휴부지 임대) 전제로 계산: 도로구역은 설치 가능 면적에서 빼지 않았습니다(" + Object.keys(rdlP).map(function (i) { return P[i].jibun; }).join(", ") + "). 도로관리청(한국도로공사) 임대·도로점용허가(도로법 제61조) 조건 — 법면 안정·배수·도로 시설과의 이격·유지관리 — 을 도로공사에 확인");
+    var cond = preCond.slice(); if (RDL && Object.keys(rdlGu).length) cond.unshift("구거 필지도 배치에 넣음: " + Object.keys(rdlGu).map(function (i) { return P[i].jibun; }).join(", ") + " — 실제로 물이 흐르는 구거는 지도 위 「물 흐르는 구거」에서 골라 빼세요. [확인 필요] 소유자(도로공사·농어촌공사·국공유)에 따라 도로점용·목적외 사용승인·국공유재산 사용허가가 필요하고, 물이 흐르는 배수로면 기능을 막지 않는 구조로 설계해야 함. 구거 상부 태양광 허가 근거를 새로 만드는 법 개정은 추진 중(통과 여부 확인 필요)"); if (RDL && Object.keys(rdlAg).length) cond.unshift("도로 부지(지목 도로) 농업진흥구역 걸침은 설치 가능으로 계산: " + Object.keys(rdlAg).map(function (i) { return P[i].jibun; }).join(", ") + " — 고속도로 법면은 농업진흥구역이어도 설치 가능하다는 확인(사용자 전달)을 전제로 함. [확인 필요] 한국도로공사·시 농지부서 공문으로 확인"); if (RDL && Object.keys(rdlP).length) cond.unshift("도로구역 안 사업(고속도로 유휴부지 임대) 전제로 계산: 도로구역은 설치 가능 면적에서 빼지 않았습니다(" + Object.keys(rdlP).map(function (i) { return P[i].jibun; }).join(", ") + "). 도로관리청(한국도로공사) 임대·도로점용허가(도로법 제61조) 조건 — 법면 안정·배수·도로 시설과의 이격·유지관리 — 을 도로공사에 확인");
     var slTake = P.map(function (p, i) { return Array.isArray(p.ned) && p.ned.some(function (x) { return /산사태취약/.test(x[0]) && x[1] !== "3"; }) ? p.jibun : null; }).filter(Boolean);
     if (slTake.length) cond.unshift("⚠ 산사태취약지역(산림보호법) 지정 필지: " + slTake.join(", ") + " — 토지이용계획에 지정됨. 개발행위·산지전용 제한이 클 수 있어 시·군 산림부서 확인 필수");
     if (!san.length && hzOK && h12all >= 1) {

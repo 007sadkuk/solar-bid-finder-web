@@ -102,6 +102,7 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
       P.forEach(function(p){path(p.rings,"rgba(255,255,255,.85)",1.2,[4,4])});
       /* 배치 안 되는 곳(빨강)·신중검토(노랑) — 입지검토 격자 그대로 */
       if(O.X&&O.dlon){var sx=(O.sh||{}).dx||0,sy=(O.sh||{}).dy||0;O.X.forEach(function(r){var a=P2(O.B[0]+sx+r[1]*O.dlon,O.B[1]+sy+(r[0]+1)*O.dlat),b=P2(O.B[0]+sx+(r[2]+1)*O.dlon,O.B[1]+sy+r[0]*O.dlat);g.fillStyle=r[3]===2?"rgba(224,27,27,.5)":"rgba(255,212,0,.38)";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0])+0.6,Math.abs(b[1]-a[1])+0.6)})}
+      if(LY&&LY.show&&LY.Q&&LY.Q.length){var sq=O.sh||{dx:0,dy:0};LY.Q.forEach(function(qq){g.beginPath();qq[0].forEach(function(p,i){var a=P2(O.B[0]+sq.dx+p[0]/O.kx,O.B[1]+sq.dy+p[1]/O.ky);if(i)g.lineTo(a[0],a[1]);else g.moveTo(a[0],a[1])});g.closePath();g.fillStyle=qq[1]?"#9c7400":"#1f3f9e";g.fill()})}
       if(LY&&LY.show&&LY.T&&LY.T.length){var sh=O.sh||{dx:0,dy:0},d2r=Math.PI/180,ct=Math.cos(LY.tilt*d2r),ml=LY.l*ct,ms=(LY.l+LY.mg)*ct;
         function ll(x,y){return [O.B[0]+sh.dx+x/O.kx,O.B[1]+sh.dy+y/O.ky]}
         LY.T.forEach(function(t){for(var j=0;j<t.c;j++)for(var k=0;k<(j===t.c-1&&t.l?t.l:LY.rows);k++){var x0=t.x+j*LY.colW,y0=t.y+k*ms,a=P2.apply(null,ll(x0,y0)),b=P2.apply(null,ll(x0+LY.w,y0+ml));
@@ -131,7 +132,7 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
     var CAU=Math.min(O.cau||0,O.ok||0),SURE=(O.ok||0)-CAU,CM=LY&&LY.cm?LY.cm:0,SM=LY?LY.mods-CM:0,kw=function(m){return LY?n(m*LY.kw,1)+"kWp":"-"};
     h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>설치 가능 "+n(SURE)+"㎡ ("+pct(SURE)+"%)</b>"+(CAU>=1?" + <b style='color:#9c7400'>협의 후 가능 "+n(CAU)+"㎡ ("+pct(CAU)+"%)</b>":"")+"</p>";
     h+="<table><tr><th>구분</th><th>면적</th><th>모듈</th><th>용량</th></tr><tr><td>설치 가능</td><td class='r'>"+n(SURE)+"㎡</td><td class='r'>"+(LY?n(SM)+"장":"-")+"</td><td class='r'><b>"+kw(SM)+"</b></td></tr>"+(CAU>=1?"<tr><td style='color:#9c7400'>협의 후 가능(신중검토)</td><td class='r'>"+n(CAU)+"㎡</td><td class='r'>"+(LY?n(CM)+"장":"-")+"</td><td class='r'><b style='color:#9c7400'>"+kw(CM)+"</b></td></tr><tr><th>합계</th><th class='r'>"+n(O.ok)+"㎡</th><th class='r'>"+(LY?n(LY.mods)+"장":"-")+"</th><th class='r'>"+(LY?n(LY.kwp,1)+"kWp":"-")+"</th></tr>":"")+"</table>";
-    h+="<p class='sub'>"+(LY?Math.round(LY.kw*1000)+"Wp 모듈, 세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°·경계 "+LY.set+"m 이격. 협의 후 가능 = 국토환경성 2등급 등 신중검토 구역(협의 결과에 따라 빠질 수 있음)":"배치 미계산")+"</p>";
+    h+="<p class='sub'>"+(LY?Math.round(LY.kw*1000)+"Wp 모듈, "+(LY.tp?"법면 통판(경사 "+LY.tp.tilt+"°·"+LY.tp.dir+"향 "+LY.tp.asp+"°, 줄 간격 없음)":"세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°")+"·경계 "+LY.set+"m 이격. 협의 후 가능 = 국토환경성 2등급 등 신중검토 구역(협의 결과에 따라 빠질 수 있음)":"배치 미계산")+"</p>";
     h+="<table><tr><th>지번</th><th>지목</th><th>면적</th></tr>"+P.map(function(p){return "<tr><td>"+esc(p.jibun)+"</td><td>"+esc(p.jimok)+"</td><td class='r'>"+n(p.area)+"㎡</td></tr>"}).join("")+"<tr><th colspan='2'>합계 · "+esc(zoneShort||"")+"</th><th class='r'>"+n(O.total)+"㎡</th></tr></table>";
     if(whyL.length)h+="<p class='a n'>설치에서 뺀 구간: "+esc(whyL.join(", "))+"</p>";h+="</div>";
     var G=null;
