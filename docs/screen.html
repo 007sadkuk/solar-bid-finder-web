@@ -651,10 +651,10 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     U[0]-=st;U[1]+=st;V[0]-=st;V[1]+=st;var XY=function(u,v){return [u*ex+v*dx,u*ey+v*dy]};
     function mOK(u,v){var P=[[u,v],[u+mu,v],[u,v+mv],[u+mu,v+mv],[u+mu/2,v+mv/2],[u+mu/2,v],[u+mu/2,v+mv]];for(var i=0;i<P.length;i++){var q=XY(P[i][0],P[i][1]);if(!ok(q[0],q[1]))return false}
       for(var t=0;t<=1.0001;t+=0.25){var R=[[u-E+t*(mu+2*E),v-E],[u-E+t*(mu+2*E),v+mv+E],[u-E,v-E+t*(mv+2*E)],[u+mu+E,v-E+t*(mv+2*E)]];for(var k=0;k<4;k++){var q2=XY(R[k][0],R[k][1]);if(!inS(q2[0],q2[1]))return false}}return true}
-    /* 통판 블록: 모듈 격자에서 「빈칸 없는 직사각형」을 큰 것부터 떼어 냄(최소 2단×2열), 블록 좌우는 한 칸 띄움 */
+    /* 통판 블록: 모듈 격자에서 「빈칸 없는 직사각형」을 큰 것부터 떼어 냄(최소 2단×3열), 블록끼리는 사방 한 칸 띄워 따로 보이게 */
     function blocks(F,R,Cn){var out=[],h=new Int32Array(Cn);for(;;){var bst=null;h.fill(0);
-        for(var i=0;i<R;i++){for(var j=0;j<Cn;j++)h[j]=F[i*Cn+j]?h[j]+1:0;var stk=[];for(var j=0;j<=Cn;j++){var hh=j<Cn?h[j]:0;while(stk.length&&h[stk[stk.length-1]]>=hh){var top=stk.pop(),H=h[top],l=stk.length?stk[stk.length-1]+1:0,w=j-l;if(H>=2&&w>=2&&(!bst||H*w>bst.a))bst={a:H*w,r0:i-H+1,r1:i,c0:l,c1:j-1}}stk.push(j)}}
-        if(!bst)break;out.push(bst);for(var i=bst.r0;i<=bst.r1;i++){for(var j=Math.max(0,bst.c0-1);j<=Math.min(Cn-1,bst.c1+1);j++)F[i*Cn+j]=0}}return out}
+        for(var i=0;i<R;i++){for(var j=0;j<Cn;j++)h[j]=F[i*Cn+j]?h[j]+1:0;var stk=[];for(var j=0;j<=Cn;j++){var hh=j<Cn?h[j]:0;while(stk.length&&h[stk[stk.length-1]]>=hh){var top=stk.pop(),H=h[top],l=stk.length?stk[stk.length-1]+1:0,w=j-l;if(H>=2&&w>=3&&(!bst||H*w>bst.a))bst={a:H*w,r0:i-H+1,r1:i,c0:l,c1:j-1}}stk.push(j)}}
+        if(!bst)break;out.push(bst);for(var i=Math.max(0,bst.r0-1);i<=Math.min(R-1,bst.r1+1);i++){for(var j=Math.max(0,bst.c0-1);j<=Math.min(Cn-1,bst.c1+1);j++)F[i*Cn+j]=0}}return out}
     var best={n:-1};for(var ou=0;ou<Lu-1e-9;ou+=0.5)for(var ov=0;ov<Lv-1e-9;ov+=Lv/3){var R0=Math.floor((V[1]-V[0]-ov-mv)/Lv)+1,C0=Math.floor((U[1]-U[0]-ou-mu)/Lu)+1;if(R0<1||C0<1)continue;var F=new Uint8Array(R0*C0);
       for(var i=0;i<R0;i++)for(var j=0;j<C0;j++)F[i*C0+j]=mOK(U[0]+ou+j*Lu,V[0]+ov+i*Lv)?1:0;var BL=blocks(F,R0,C0),Q=[];
       BL.forEach(function(bk,bi){for(var i=bk.r0;i<=bk.r1;i++)for(var j=bk.c0;j<=bk.c1;j++)Q.push({u:U[0]+ou+j*Lu,v:V[0]+ov+i*Lv,b:bi})});if(Q.length>best.n)best={n:Q.length,Q:Q,nb:BL.length,BL:BL}}
