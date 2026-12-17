@@ -156,12 +156,13 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     else if((s8&&/^주의/.test(s8.v))||zoneC)CK.push(it("부지·권원","주의","wn",(zoneC||"규제 구역 일부 걸침 — 범위 확인")+tail,10,20));
     else CK.push(it("부지·권원","양호","ok","설치 제한 구역 걸림 없음"+tail,15,20));
     var s4=R.s4,dm=s4&&/가까운 곳 ([\d,]+)m/.exec(s4.d),dd=dm?dm[1]+"m":null;
+    var hm=R.s3&&/(\d+)m 안 (\d+)\/(\d+)동, (\d+)m 안 (\d+)\/(\d+)동/.exec(R.s3.d||""),hTx=hm?"주택 "+hm[1]+"m 내 "+hm[2]+"/"+hm[3]+"동 · "+hm[4]+"m 내 "+hm[5]+"/"+hm[6]+"동(확인/후보)":"";
     if(VIL)CK.push(it("민가 거리","적용 제외","ok","주민참여형 — 이격거리 적용 제외(재생에너지법 제27조의3)",10,10));
     else if(!s4)CK.push(it("민가 거리","미확인","un","주거지 이격 조회 결과 없음",null,10));
     else if(/^회피/.test(s4.v))CK.push(it("민가 거리","이격 걸림","bd",s4t+" · 가까운 주택 "+(dd||"-")+" → 이격 구간 제외",5,10));
-    else if(R.s3&&/조회 실패/.test(R.s3.d||""))CK.push(it("민가 거리","미확인","un","건축물대장 조회 실패 — 주변 건물 주택 여부 확인 불가 · 가까운 건물 "+(dd||"-"),null,10));
+    else if(R.s3&&/조회 실패/.test(R.s3.d||""))CK.push(it("민가 거리","미확인","un",(hTx?hTx+" · ":"")+"대장 조회 실패분은 후보",null,10));
     else if(/확인 필요/.test(s4.v))CK.push(it("민가 거리","미확인","un","조례 이격 수치 미등록 · 가까운 주택 "+(dd||"-")+" — 군청 확인",null,10));
-    else CK.push(it("민가 거리","양호","ok",s4t+(dd?" · 가까운 주택 "+dd:" · 기준 거리 안 주택 없음"),10,10));
+    else CK.push(it("민가 거리","양호","ok",s4t+(hTx?" · "+hTx:dd?" · 가까운 주택 "+dd:" · 기준 거리 안 주택 없음"),10,10));
     if(O.ordMean==null)CK.push(it("평균경사","미확인","un","경사 자료 없음",null,10));
     else if(degN!=null&&O.ordMean>=degN)CK.push(it("평균경사","기준 초과","bd","평균 "+O.ordMean+"° ≥ 조례 "+degN+"° · 경사 구간 제척 필요",0,10));
     else CK.push(it("평균경사","추정","wn","평균 "+O.ordMean+"°"+(degN!=null?" (조례 "+degN+"° 미만)":"")+" · 공개 표고 기준",5,10));
