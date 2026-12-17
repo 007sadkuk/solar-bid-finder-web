@@ -9,7 +9,7 @@
 body{margin:0;background:#d9dce1;color:#1a1a1a;font:11.5px/1.45 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif}
 .bar{position:sticky;top:0;z-index:10;display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--nv);color:#fff}
 .bar b{margin-right:auto}.bar button{font:inherit;padding:6px 14px;border-radius:6px;border:0;background:#C06A1D;color:#fff;font-weight:700;cursor:pointer}.bar .st{font-size:12px;color:#cbd3df}
-#pg{width:210mm;height:297mm;overflow:hidden;margin:16px auto;background:#fff;padding:10mm 12mm 8mm;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;flex-direction:column}
+#pg{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:10mm 12mm 8mm;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;flex-direction:column}
 .hd{display:flex;justify-content:space-between;font-size:10.5px;border-bottom:1.5px solid var(--nv);padding-bottom:4px}.hd b{color:var(--nv)}.hd span{color:var(--gr)}
 h1{font-size:21px;margin:8px 0 2px;letter-spacing:-.4px;color:var(--nv)}h1 em{font-style:normal;color:var(--gn);font-size:16px;margin-left:10px}
 .ad{display:flex;justify-content:space-between;font-size:11px;border-bottom:1px solid var(--ln);padding-bottom:5px}.ad b{font-weight:700}.ad span{color:#444}
@@ -236,7 +236,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     h+="<div class='foot'><span>자료 &nbsp;사내 입지검토 "+esc(O.at)+" 조회 · 공공데이터(브이월드·토지이음·생태자연도·한전 공개자료) · 모듈 위치는 가배치</span><span>근거 &nbsp;"+esc(LAW.join(" · "))+"</span><span class='co'>㈜금호테크닉스</span></div>";
     $("pg").innerHTML=h;fit()}
   /* A4 한 장(1123px) 넘으면 배치도 높이를 줄임 */
-  function fit(){var pg=$("pg"),im=pg.querySelector("img.map");if(!im)return;var w=0;function go(){var H=im.getBoundingClientRect().height;if(pg.scrollHeight>pg.clientHeight+1&&H>170&&w++<40){im.style.height=(H-10)+"px";im.style.objectFit="contain";go()}}if(im.complete)go();else im.onload=go}
+  function fit(){var pg=$("pg"),im=pg.querySelector("img.map");if(!im)return;var w=0;function go(){var H=im.getBoundingClientRect().height;if(pg.scrollHeight>1123+1&&H>170&&w++<40){im.style.height=(H-10)+"px";im.style.objectFit="contain";go()}}if(im.complete)go();else im.onload=go}
   render(null);mkMap(760,700).then(render).catch(function(){});
   $("bPrint").onclick=function(){window.print()};
 })();
