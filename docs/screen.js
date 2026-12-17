@@ -13,6 +13,13 @@
   function ordKey(P) { var t = String((P[0] && P[0].addr) || "").split(/\s+/), p = pkOf(t[0]); return p ? [p + " " + (t[1] || ""), p] : []; }
   function ordFind(P) { var R = window.SCREEN_RULES || {}; if (!P[0]) return null; var c = String(P[0].pnu || "").slice(0, 5); if (R.ordSlope && R.ordSlope[c]) return R.ordSlope[c];
     var O = window.SCREEN_ORD; if (!O) return null; var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]]) return O.N[k[i]]; return null; }
+  /* 조례 「부지 경계 ↔ 발전설비」 최소 이격(m) 자동 추출: 조례 발췌문에서 "부지 경계로부터 N미터 이상 이격/완충공간" 문구를 찾음(30m 이하만) */
+  function edgeParse(t) { t = String(t || ""); var re = /(부지|부지의|부지\s)\s*경계(?:선)?\s*(?:로부터|에서|와|으로부터)[^.。|]{0,25}?(\d+(?:\.\d+)?)\s*(?:m|미터)\s*이상[^.。|]{0,12}?(이격|완충|떨어)/g, m, best = null;
+    while ((m = re.exec(t))) { var v = +m[2]; if (v > 0 && v <= 30 && (!best || v > best.m)) best = { m: v, txt: m[0].trim() }; } return best; }
+  function edgeFind(P) { var R = window.SCREEN_RULES || {}, c = String((P[0] && P[0].pnu) || "").slice(0, 5), src = [];
+    if (R.ordSlope && R.ordSlope[c]) src.push(R.ordSlope[c]); var O = window.SCREEN_ORD; if (O) { var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]]) { src.push(O.N[k[i]]); break; } }
+    if (!src.length) return null; for (var j = 0; j < src.length; j++) { var o = src[j], e = edgeParse([o.setbackOrd, o.rule, o.jichim].join(" | ")); if (e) return { m: e.m, txt: e.txt, name: String(o.name || "").replace(/^.*\s/, ""), src: o.src || "", st: "자동 추출" }; }
+    return { none: true, name: String(src[0].name || "").replace(/^.*\s/, "") }; }
   function ordUnk(P) { var O = window.SCREEN_ORD; if (!O) return null; var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.U[k[i]]) return O.U[k[i]]; return null; }
   function polys(G) { if (!G) return []; if (G.type === "Polygon") return [G.coordinates[0]]; if (G.type === "MultiPolygon") return G.coordinates.map(function (p) { return p[0]; }); return []; }
   function pip(pt, r) { var x = pt[0], y = pt[1], c = false; for (var i = 0, j = r.length - 1; i < r.length; j = i++) { var a = r[i], b = r[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
@@ -803,5 +810,5 @@
     if (D0.forestNb) { D2.forestNb = {}; Object.keys(D0.forestNb).forEach(function (i) { if (ix[i] !== undefined) D2.forestNb[ix[i]] = D0.forestNb[i]; }); } D2.cells = cells; D2.site = { rings: site.map(cl), fullArea: D0.P.reduce(function (s, p) { return s + p.area; }, 0), area: P2.reduce(function (s, p) { return s + p.area; }, 0), dropped: D0.P.length - P2.length };
     return D2;
   }
-  window.Screen = { siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
+  window.Screen = { edgeFind: edgeFind, siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
 })();
