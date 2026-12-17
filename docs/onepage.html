@@ -4,22 +4,31 @@
 <title>입지검토 한 장 요약</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{--nv:#1F2A3C;--or:#C06A1D;--ln:#d8dbe0;--gr:#6B7280}
+:root{--nv:#1F2A3C;--bl:#1f4e9e;--or:#d98a00;--gn:#2e7d5b;--ln:#d8dbe0;--gr:#6B7280;--rd:#c0392b}
 *{box-sizing:border-box}
-body{margin:0;background:#d9dce1;color:#111;font:13px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif}
+body{margin:0;background:#d9dce1;color:#1a1a1a;font:11.5px/1.45 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif}
 .bar{position:sticky;top:0;z-index:10;display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--nv);color:#fff}
-.bar b{margin-right:auto}.bar button{font:inherit;padding:6px 14px;border-radius:6px;border:0;background:var(--or);color:#fff;font-weight:700;cursor:pointer}.bar .st{font-size:12px;color:#cbd3df}
-#pg{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:14mm 15mm 12mm;box-shadow:0 2px 10px rgba(0,0,0,.18)}
-h1{font-size:21px;text-align:center;margin:0 0 10px;letter-spacing:-.3px}
-.sub{font-weight:700;font-size:14px;margin:0 0 6px}
-.lg{font-size:11px;color:#555;margin:3px 0 0}
-.q p.sub{font-size:11px;color:#555;font-weight:400;margin:2px 0 4px;line-height:1.35}
-.map{width:100%;border:1px solid var(--ln);border-radius:4px;display:block}
-.q{margin:10px 0 0}.q h2{font-size:14px;margin:0 0 3px;color:var(--nv)}.q h2 span{color:var(--or)}
-.q .a{margin:0 0 0 16px}.q ul{margin:2px 0 0 30px;padding:0}.q li{margin:1px 0}
-.n{color:var(--gr);font-size:11.5px}
-table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1px solid var(--ln);padding:2px 7px}th{background:#f3f4f6;font-weight:600}
-.r{text-align:right}.foot{margin-top:12px;border-top:1px solid var(--ln);padding-top:5px;font-size:11px;color:var(--gr);display:flex;justify-content:space-between}
+.bar b{margin-right:auto}.bar button{font:inherit;padding:6px 14px;border-radius:6px;border:0;background:#C06A1D;color:#fff;font-weight:700;cursor:pointer}.bar .st{font-size:12px;color:#cbd3df}
+#pg{width:210mm;height:297mm;overflow:hidden;margin:16px auto;background:#fff;padding:10mm 12mm 8mm;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;flex-direction:column}
+.hd{display:flex;justify-content:space-between;font-size:10.5px;border-bottom:1.5px solid var(--nv);padding-bottom:4px}.hd b{color:var(--nv)}.hd span{color:var(--gr)}
+h1{font-size:21px;margin:8px 0 2px;letter-spacing:-.4px;color:var(--nv)}h1 em{font-style:normal;color:var(--gn);font-size:16px;margin-left:10px}
+.ad{display:flex;justify-content:space-between;font-size:11px;border-bottom:1px solid var(--ln);padding-bottom:5px}.ad b{font-weight:700}.ad span{color:#444}
+.top{display:flex;gap:12px;margin-top:8px}.mapw{flex:0 0 54%}.map{width:100%;display:block;border:1px solid var(--ln)}
+.side{flex:1;min-width:0}.side h3{font-size:13px;margin:0 0 6px;color:var(--nv)}
+.card{border-left:4px solid var(--bl);background:#eef3fb;padding:5px 10px 6px;margin-bottom:6px}.card.o{border-color:var(--or);background:#fdf5e4}
+.card .t{display:flex;justify-content:space-between;font-size:11px}.card .t b{color:var(--bl)}.card.o .t b{color:#a86a00}
+.card .v{font-size:22px;font-weight:800;color:var(--bl);line-height:1.2}.card.o .v{color:#a86a00}.card .v small{font-size:12px;font-weight:700}
+.note{font-size:10.5px;color:#333;margin:4px 0 6px}.note b{color:var(--nv)}
+.spec{border-top:1px solid var(--ln);padding-top:5px;display:grid;grid-template-columns:46px 1fr;gap:1px 6px;font-size:10.5px}.spec b{color:var(--nv)}
+.lg{font-size:10px;color:#444;text-align:center;margin:4px 0 0}.lg i{display:inline-block;width:9px;height:9px;vertical-align:-1px;margin:0 3px 0 8px}
+h2{font-size:13px;color:var(--nv);margin:9px 0 3px;display:flex;justify-content:space-between;align-items:baseline}h2 span{font-size:10px;color:var(--gr);font-weight:400}
+table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6;font-weight:600;color:#333;border-top:1.5px solid var(--nv)}td,th{border-bottom:1px solid var(--ln);padding:3px 8px}
+.r{text-align:right}.cmp td:first-child{font-weight:600}.cmp tr.c td{color:#a86a00}.cmp tr.s td{font-weight:700;border-bottom:1.5px solid var(--nv)}
+.vd{display:flex;justify-content:space-between;align-items:center;background:#fbf1e6;border-left:4px solid #C06A1D;padding:6px 12px;margin-top:8px;font-size:12.5px}.vd b{font-size:14px}
+.ck td{padding:3px 6px}.ck td:first-child{font-weight:700;white-space:nowrap}.ck td.s{width:86px;white-space:nowrap}.ck td.p{width:48px;text-align:right;font-weight:700}
+.ok{color:var(--gn)}.wn{color:#c26a00}.bd{color:var(--rd)}.un{color:var(--gr)}
+.pm td{padding:3px 6px;vertical-align:top}.pm td:first-child{font-weight:700;width:86px}
+.foot{margin-top:auto;border-top:1px solid var(--ln);padding-top:4px;font-size:9.5px;color:var(--gr);display:grid;grid-template-columns:1fr auto;gap:0 10px}.foot .co{grid-row:1/3;grid-column:2;align-self:center;font-weight:700;color:var(--nv);font-size:11px}
 [contenteditable]:focus{outline:2px dashed #2b8cff}
 .empty{padding:40px}
 @media print{@page{size:A4;margin:0}body{background:#fff}.bar{display:none}#pg{margin:0;box-shadow:none}}
@@ -87,73 +96,146 @@ table{border-collapse:collapse;font-size:12px;margin:3px 0 0 16px}td,th{border:1
   checks=checks.slice(0,8);
   var steps=VIL?[["주민 동의","설명회·총회 →\n협동조합 설립"],["부지·계통","부지 사용 협의\n한전 계통 확인"],["공모·허가","공모 선정 →\n발전·개발 허가"],["융자·시공","정책융자 → 시공\n→ 20년 운영"]]
     :[["계통 확인","한전 계통\n여유 확인"],["발전사업허가","사업계획·배치도\n제출"],["개발행위 등","개발행위·\n"+(hasFarm?"농지전용":hasSan?"산지일시사용":"관련")+" 허가"],["시공·운영","시공 → 사용전검사\n→ 전력 판매"]];
+  /* ── 배치도: 흰 바탕 개략도(능치리 양식) ── */
   function mkMap(W,H){return new Promise(function(res){
-    var cv=document.createElement("canvas");cv.width=W;cv.height=H;var g=cv.getContext("2d");g.fillStyle="#e9ecef";g.fillRect(0,0,W,H);
+    var cv=document.createElement("canvas");cv.width=W;cv.height=H;var g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
     var lons=[],lats=[];P.forEach(function(p){p.rings.forEach(function(r){r.forEach(function(v){lons.push(v[0]);lats.push(v[1])})})});
     if(!lons.length)return res(null);
     var mnL=Math.min.apply(null,lons),mxL=Math.max.apply(null,lons),mnB=Math.min.apply(null,lats),mxB=Math.max.apply(null,lats);
     function px(lon,lat,z){var s=Math.sin(lat*Math.PI/180),k=256*Math.pow(2,z);return [(lon+180)/360*k,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*k]}
-    var a0=px(mnL,mxB,0),b0=px(mxL,mnB,0),z=Math.min(20,Math.log2(Math.min(W*0.84/Math.max(1e-9,b0[0]-a0[0]),H*0.84/Math.max(1e-9,b0[1]-a0[1]))));
-    var c0=px((mnL+mxL)/2,(mnB+mxB)/2,z),ox=c0[0]-W/2,oy=c0[1]-H/2;function P2(lon,lat){var q=px(lon,lat,z);return [q[0]-ox,q[1]-oy]}
-    function overlay(){
-      var polys=[];P.forEach(function(p){p.rings.forEach(function(r){var c=r.slice();if(c.length>2){var a=c[0],e=c[c.length-1];if(a[0]!==e[0]||a[1]!==e[1])c.push(a);try{polys.push(turf.polygon([c]))}catch(_){}}})});
-      var site=null;try{site=polys.reduce(function(a,b){return a?turf.union(a,b):b},null)}catch(e){}
-      function path(rings,stroke,w,dash){g.save();g.strokeStyle=stroke;g.lineWidth=w;g.setLineDash(dash||[]);rings.forEach(function(r){g.beginPath();r.forEach(function(v,i){var q=P2(v[0],v[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.stroke()});g.restore()}
-      function geomRings(gj){var o=[];if(!gj)return o;var gm=gj.geometry||gj;if(gm.type==="Polygon")o.push(gm.coordinates[0]);if(gm.type==="MultiPolygon")gm.coordinates.forEach(function(p){o.push(p[0])});return o}
-      P.forEach(function(p){path(p.rings,"rgba(255,255,255,.85)",1.2,[4,4])});
-      /* 배치 안 되는 곳(빨강)·신중검토(노랑) — 입지검토 격자 그대로 */
-      if(O.X&&O.dlon){var sx=(O.sh||{}).dx||0,sy=(O.sh||{}).dy||0;O.X.forEach(function(r){var a=P2(O.B[0]+sx+r[1]*O.dlon,O.B[1]+sy+(r[0]+1)*O.dlat),b=P2(O.B[0]+sx+(r[2]+1)*O.dlon,O.B[1]+sy+r[0]*O.dlat);g.fillStyle=r[3]===2?"rgba(224,27,27,.5)":"rgba(255,212,0,.38)";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0])+0.6,Math.abs(b[1]-a[1])+0.6)})}
-      if(LY&&LY.show&&LY.Q&&LY.Q.length){var sq=O.sh||{dx:0,dy:0};LY.Q.forEach(function(qq){g.beginPath();qq[0].forEach(function(p,i){var a=P2(O.B[0]+sq.dx+p[0]/O.kx,O.B[1]+sq.dy+p[1]/O.ky);if(i)g.lineTo(a[0],a[1]);else g.moveTo(a[0],a[1])});g.closePath();g.fillStyle=qq[1]?"#9c7400":"#1f3f9e";g.fill()})}
-      if(LY&&LY.show&&LY.T&&LY.T.length){var sh=O.sh||{dx:0,dy:0},d2r=Math.PI/180,ct=Math.cos(LY.tilt*d2r),ml=LY.l*ct,ms=(LY.l+LY.mg)*ct;
-        function ll(x,y){return [O.B[0]+sh.dx+x/O.kx,O.B[1]+sh.dy+y/O.ky]}
-        LY.T.forEach(function(t){for(var j=0;j<t.c;j++)for(var k=0;k<(j===t.c-1&&t.l?t.l:LY.rows);k++){var x0=t.x+j*LY.colW,y0=t.y+k*ms,a=P2.apply(null,ll(x0,y0)),b=P2.apply(null,ll(x0+LY.w,y0+ml));
-          g.fillStyle=t.cu?"#9c7400":t.f?"#d9730d":"#1f3f9e";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(1,Math.abs(b[0]-a[0])),Math.max(1,Math.abs(b[1]-a[1])))}})}
-      if(site){path(geomRings(site),"#e01b1b",3);if(LY&&LY.set){try{var inn=turf.buffer(site,-LY.set,{units:"meters"});path(geomRings(inn),"#ffd400",2,[7,5])}catch(e){}}}
-      /* 방위·축척 */
-      g.fillStyle="#fff";g.strokeStyle="#000";g.lineWidth=1;g.beginPath();g.moveTo(W-34,18);g.lineTo(W-24,46);g.lineTo(W-34,39);g.lineTo(W-44,46);g.closePath();g.fill();g.stroke();g.font="bold 15px sans-serif";g.fillStyle="#fff";g.textAlign="center";g.fillText("N",W-34,64);
-      var mpp=156543.03392*Math.cos(((mnB+mxB)/2)*Math.PI/180)/Math.pow(2,z),nice=[10,20,50,100,200,500].filter(function(v){return v/mpp<W*0.22}).pop()||10,bw=nice/mpp;
-      g.fillStyle="rgba(255,255,255,.85)";g.fillRect(14,H-34,bw+56,22);g.fillStyle="#111";g.fillRect(20,H-20,bw,4);g.textAlign="left";g.font="13px sans-serif";g.fillText(nice+" m",26+bw,H-15)}
-    var key=window.BFGeo&&BFGeo.getKey&&BFGeo.getKey();
-    function finish(withTiles){overlay();try{res({url:cv.toDataURL("image/jpeg",0.9),tiles:withTiles})}catch(e){/* 타일 때문에 캔버스가 막히면 타일 없이 다시 */g.clearRect(0,0,W,H);g.fillStyle="#e9ecef";g.fillRect(0,0,W,H);overlay();try{res({url:cv.toDataURL("image/jpeg",0.9),tiles:false})}catch(e2){res(null)}}}
-    if(!key)return finish(false);
-    var z2=Math.min(19,Math.floor(z)),sc=Math.pow(2,z-z2),ts=256*sc,tx0=Math.floor(ox/ts),ty0=Math.floor(oy/ts),tx1=Math.floor((ox+W)/ts),ty1=Math.floor((oy+H)/ts),jobs=[];
-    for(var tx=tx0;tx<=tx1;tx++)for(var ty=ty0;ty<=ty1;ty++)(function(tx,ty){jobs.push(new Promise(function(ok){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){try{g.drawImage(im,tx*ts-ox,ty*ts-oy,ts+0.5,ts+0.5)}catch(e){}ok(1)};im.onerror=function(){ok(0)};im.src="https://api.vworld.kr/req/wmts/1.0.0/"+key+"/Satellite/"+z2+"/"+ty+"/"+tx+".jpeg"}))})(tx,ty);
-    Promise.all(jobs).then(function(r){finish(r.some(Boolean))})})}
-
-
+    var a0=px(mnL,mxB,0),b0=px(mxL,mnB,0),z=Math.min(21,Math.log2(Math.min(W*0.86/Math.max(1e-9,b0[0]-a0[0]),H*0.80/Math.max(1e-9,b0[1]-a0[1]))));
+    var c0=px((mnL+mxL)/2,(mnB+mxB)/2,z),ox=c0[0]-W/2,oy=c0[1]-H/2-H*0.03;function P2(lon,lat){var q=px(lon,lat,z);return [q[0]-ox,q[1]-oy]}
+    var polys=[];P.forEach(function(p){p.rings.forEach(function(r){var c=r.slice();if(c.length>2){var a=c[0],e=c[c.length-1];if(a[0]!==e[0]||a[1]!==e[1])c.push(a);try{polys.push(turf.polygon([c]))}catch(_){}}})});
+    var site=null;try{site=polys.reduce(function(a,b){return a?turf.union(a,b):b},null)}catch(e){}
+    function geomRings(gj){var o=[];if(!gj)return o;var gm=gj.geometry||gj;if(gm.type==="Polygon")o.push(gm.coordinates[0]);if(gm.type==="MultiPolygon")gm.coordinates.forEach(function(p){o.push(p[0])});return o}
+    function path(rings,stroke,w,dash,fill){g.save();g.strokeStyle=stroke;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();rings.forEach(function(r){r.forEach(function(v,i){var q=P2(v[0],v[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath()});if(fill){g.fillStyle=fill;g.fill("evenodd")}if(stroke)g.stroke();g.restore()}
+    var sR=site?geomRings(site):[];
+    if(sR.length)path(sR,null,0,null,"#eef1f4");
+    /* 배치 제외(분홍)·신중검토(연노랑) — 입지검토 격자, 부지 안만 */
+    g.save();if(sR.length){g.beginPath();sR.forEach(function(r){r.forEach(function(v,i){var q=P2(v[0],v[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath()});g.clip("evenodd")}
+    if(O.X&&O.dlon){var sx=(O.sh||{}).dx||0,sy=(O.sh||{}).dy||0;O.X.forEach(function(r){var a=P2(O.B[0]+sx+r[1]*O.dlon,O.B[1]+sy+(r[0]+1)*O.dlat),b=P2(O.B[0]+sx+(r[2]+1)*O.dlon,O.B[1]+sy+r[0]*O.dlat);g.fillStyle=r[3]===2?"#f3a29d":"#fbe7a6";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0])+0.8,Math.abs(b[1]-a[1])+0.8)})}
+    g.restore();
+    var sq=O.sh||{dx:0,dy:0};
+    if(LY&&LY.show&&LY.Q&&LY.Q.length)LY.Q.forEach(function(qq){g.beginPath();qq[0].forEach(function(p,i){var a=P2(O.B[0]+sq.dx+p[0]/O.kx,O.B[1]+sq.dy+p[1]/O.ky);if(i)g.lineTo(a[0],a[1]);else g.moveTo(a[0],a[1])});g.closePath();g.fillStyle=qq[1]?"#f0a500":"#2f5aa8";g.fill()});
+    if(LY&&LY.show&&LY.T&&LY.T.length){var d2r=Math.PI/180,ct=Math.cos(LY.tilt*d2r),ml=LY.l*ct,ms=(LY.l+LY.mg)*ct;
+      function ll(x,y){return [O.B[0]+sq.dx+x/O.kx,O.B[1]+sq.dy+y/O.ky]}
+      LY.T.forEach(function(t){for(var j=0;j<t.c;j++)for(var k=0;k<(j===t.c-1&&t.l?t.l:LY.rows);k++){var x0=t.x+j*LY.colW,y0=t.y+k*ms,a=P2.apply(null,ll(x0,y0)),b=P2.apply(null,ll(x0+LY.w,y0+ml));
+        g.fillStyle=t.cu?"#f0a500":"#2f5aa8";g.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(1,Math.abs(b[0]-a[0])-0.6),Math.max(1,Math.abs(b[1]-a[1])-0.6))}})}
+    if(sR.length){path(sR,"#d23b32",3.2);if(LY&&LY.set){try{var inn=turf.buffer(site,-LY.set,{units:"meters"});path(geomRings(inn),"#333",1.4,[8,6])}catch(e){}}}
+    /* 방위·축척 */
+    g.fillStyle="#1F2A3C";g.beginPath();g.moveTo(W-40,22);g.lineTo(W-28,58);g.lineTo(W-40,50);g.closePath();g.fill();g.strokeStyle="#1F2A3C";g.lineWidth=1.5;g.beginPath();g.moveTo(W-40,22);g.lineTo(W-52,58);g.lineTo(W-40,50);g.stroke();
+    g.font="bold 20px sans-serif";g.textAlign="center";g.fillText("N",W-40,82);
+    var mpp=156543.03392*Math.cos(((mnB+mxB)/2)*Math.PI/180)/Math.pow(2,z),nice=[10,20,25,50,100,200,500].filter(function(v){return v/mpp<W*0.16}).pop()||10,bw=nice/mpp,x0=24,y0=H-30;
+    g.fillStyle="#1F2A3C";g.fillRect(x0,y0,bw,5);g.fillStyle="#fff";g.fillRect(x0+bw/2,y0+1,bw/2-1,3);g.strokeStyle="#1F2A3C";g.lineWidth=1;g.strokeRect(x0+bw,y0,bw,5);g.fillStyle="#1F2A3C";g.fillRect(x0+bw,y0,bw/2,5);
+    g.font="15px sans-serif";g.textAlign="center";[0,nice,nice*2].forEach(function(v,i){g.fillText(i===2?v+" m":v,x0+bw*i,y0+22)});
+    try{res({url:cv.toDataURL("image/png")})}catch(e){res(null)}})}
 
   var C=O.cost||{},sig=adr.split(/\s+/).slice(0,4).join(" ");
+  /* 제목: 시군 + 리/동 */
+  var ri=parts.slice(2,5).filter(function(w){return /(리|동|가)$/.test(w)&&!/^\d/.test(w)})[0]||parts[3]||"",ttl=(sigun+" "+ri).trim()||t1;
+  var jl=P.map(function(p){return p.jibun}).join(", "),jm=P.map(function(p){return p.jimok}).filter(function(v,i,a){return v&&a.indexOf(v)===i}).join("·");
+  var CAU=Math.min(O.cau||0,O.ok||0),SURE=Math.max(0,(O.ok||0)-CAU),EXC=Math.max(0,(O.total||0)-(O.ok||0));
+  var KW=LY?LY.kw:0,CM=LY&&LY.cm?LY.cm:0,SM=LY?LY.mods-CM:0,AM=LY?(LY.cm?LY.mods:(LY.k2?Math.round(LY.k2/LY.kw):null)):null,addM=AM!=null?AM-SM:null;
+  var sureK=SM*KW,allK=AM!=null?AM*KW:null;
+  function kp(m){return n(m*KW,2)}
+  /* 신중검토 사유 */
+  var CAUN={kei2:"국토환경성평가 2등급 · 사내 기준",k1:"생태·자연도 2등급 · 식생 Ⅳ등급 · 경사 15° 미만",k2:"산림 연접 경작지 · 경사 20° 이상",e:"생태·자연도 2등급 · 식생 Ⅲ등급 이상"};
+  var cauWhy=(O.rows||[]).filter(function(r){return /신중/.test(r.v||"")}).map(function(r){return CAUN[r.id]||String(r.t||"").replace(/\(.*$/,"").trim()}).filter(function(v,i,a){return v&&a.indexOf(v)===i}).slice(0,3);
+
+  /* ── 입지·인허가 체크리스트 (사내 평가, 기본안 기준) ── */
+  function it(name,st,cls,txt,pt,max){return {n:name,s:st,c:cls,t:txt,p:pt,m:max}}
+  var CK=[];
+  (function(){
+    var s6=R.s6,fr=s6&&/가장 작은 ([\d,]+)kW/.test(s6.d)?+s6.d.match(/가장 작은 ([\d,]+)kW/)[1].replace(/,/g,""):null;
+    if(fr==null)CK.push(it("한전 용량","미확인","un","접속 가능 용량 · 출력제어 조건 — 한전 지사 문의 필요",null,20));
+    else if(fr<=0)CK.push(it("한전 용량","여유 없음","bd","공개 여유 0kW · 한전 문의 필요",0,20));
+    else if(fr>=sureK)CK.push(it("한전 용량","공개값 여유","wn","공개 여유 약 "+n(fr)+"kW (기본안 "+n(sureK)+"kW) · 대기 물량·출력제어 한전 확인",10,20));
+    else CK.push(it("한전 용량","부족 우려","bd","공개 여유 약 "+n(fr)+"kW < 기본안 "+n(sureK)+"kW · 한전 확인",5,20));
+    var s8=R.s8,zoneC=checks.filter(function(c){return /구역|지구/.test(c)})[0],tail=" · 임대 권원 미확인";
+    if(s8&&/^회피/.test(s8.v))CK.push(it("부지·권원","제한","bd",String(s8.d||"").split(/[(\/]/)[0].trim().slice(0,26)+" 걸침 → 해당 구간 제외"+tail,5,20));
+    else if((s8&&/^주의/.test(s8.v))||zoneC)CK.push(it("부지·권원","주의","wn",(zoneC||"규제 구역 일부 걸침 — 범위 확인")+tail,10,20));
+    else CK.push(it("부지·권원","양호","ok","설치 제한 구역 걸림 없음"+tail,15,20));
+    var s4=R.s4,dm=s4&&/가까운 곳 ([\d,]+)m/.exec(s4.d),dd=dm?dm[1]+"m":null;
+    if(VIL)CK.push(it("민가 거리","적용 제외","ok","주민참여형 — 이격거리 적용 제외(재생에너지법 제27조의3)",10,10));
+    else if(!s4)CK.push(it("민가 거리","미확인","un","주거지 이격 조회 결과 없음",null,10));
+    else if(/^회피/.test(s4.v))CK.push(it("민가 거리","이격 걸림","bd",s4t+" · 가까운 주택 "+(dd||"-")+" → 이격 구간 제외",5,10));
+    else if(/확인 필요/.test(s4.v))CK.push(it("민가 거리","미확인","un","조례 이격 수치 미등록 · 가까운 주택 "+(dd||"-")+" — 군청 확인",null,10));
+    else CK.push(it("민가 거리","양호","ok",s4t+(dd?" · 가까운 주택 "+dd:" · 기준 거리 안 주택 없음"),10,10));
+    if(O.ordMean==null)CK.push(it("평균경사","미확인","un","경사 자료 없음",null,10));
+    else if(degN!=null&&O.ordMean>=degN)CK.push(it("평균경사","기준 초과","bd","평균 "+O.ordMean+"° ≥ 조례 "+degN+"° · 경사 구간 제척 필요",0,10));
+    else CK.push(it("평균경사","추정","wn","평균 "+O.ordMean+"°"+(degN!=null?" (조례 "+degN+"° 미만)":"")+" · 공개 표고 기준",5,10));
+    var rd=R.s2;
+    if(!rd)CK.push(it("진입로·토목","미확인","un","진입로 조회 결과 없음",null,10));
+    else if(/^확인/.test(rd.v))CK.push(it("진입로·토목","접면 양호","ok",(roadW?"폭 "+roadW+"m 도로 접함":"도로 접함")+" · 토목 여부 미확인",5,10));
+    else if(/맹지/.test(rd.v))CK.push(it("진입로·토목","진입로 없음","bd","접한 도로 없음 — 진입로 확보 필요",0,10));
+    else CK.push(it("진입로·토목","주의","wn",roadTxt+" · 현장 확인",3,10));
+    var bh=R.bird&&/회피|주의/.test(R.bird.v)?String(R.bird.d||"").split("(")[0].trim():null,cA=R.c&&/^회피/.test(R.c.v);
+    if(bh||cA)CK.push(it("환경·생태","위험","bd",[cA?"보호종 서식지 표시 구간 제외":null,bh?bh+" 철새도래지 중첩 우려":null].filter(Boolean).join(" · "),5,10));
+    else if(CAU>=1)CK.push(it("환경·생태","주의","wn","신중검토 "+n(CAU)+"㎡ — "+(cauWhy[0]||"협의 결과에 따라 빠질 수 있음"),7,10));
+    else if(R.c&&/수동/.test(R.c.v))CK.push(it("환경·생태","미확인","un","생태자연도 보호종 자료 미조회",null,10));
+    else CK.push(it("환경·생태","양호","ok","보호종·철새도래지·신중검토 구간 없음 (현지조사 별도)",10,10));
+    if(!LY)CK.push(it("발전소 규모","미계산","un","모듈 배치 미계산",null,10));
+    else{var sp=sureK>=1000?10:sureK>=500?7:sureK>=100?5:2,big=function(k){return k>=1000?Math.round(k/1000)+"MW급":n(k)+"kW"};
+      CK.push(it("발전소 규모","가배치 확인",sp>=7?"ok":"wn","기본 "+big(sureK)+(allK&&allK>sureK?" · 조건부 "+big(allK):""),sp,10))}
+    var cost=(C.forest?C.forest.sum:0)+(C.tot&&!C.forest?C.tot:0),tot=C.tot||cost,nm=C.forest&&C.farm?"부담금":C.forest?"대체산림자원조성비":C.farm?"농지보전부담금":"부담금";
+    if(!C.forest&&!C.farm)CK.push(it("부담금","해당 없음","ok","임야·농지 없음",10,10));
+    else{var pk=sureK>0?tot/sureK:Infinity,cp=pk<=30000?10:pk<=80000?5:2;
+      CK.push(it(nm,"추정","wn","약 "+won(tot)+" · kW당 약 "+(isFinite(pk)?n(pk/1e4,1)+"만원":"-")+" · 필지 전체 전용 가정 · 감면 전",cp,10))}
+  })();
+  var SC=CK.reduce(function(a,c){return a+(c.p||0)},0),UNK=CK.reduce(function(a,c){return a+(c.p==null?c.m:0)},0);
+  var GD=!LY||sureK<=0?"D":SC>=70?"A":SC>=55?"B":SC>=35?"C":"D",GT={A:"추진 검토",B:"조건부 추진",C:"계약 보류",D:"추진 어려움"}[GD];if(UNK>=30&&(GD==="A"||GD==="B"))GT="확인 후 추진";
+  if(!LY){GD="–";GT="배치 계산 후 판정"}
+  var GC={A:"#2e7d5b",B:"#1f4e9e",C:"#C06A1D",D:"#c0392b"}[GD]||"#6B7280";
+
+  /* ── 인허가 요약 ── */
+  var PM=[];
+  PM.push(["개발행위",(degN!=null?sigun+" 조례 경사 "+degN+"° 기준"+(O.ordMean!=null?", 평균 약 "+O.ordMean+"°(공개 표고)":"")+". ":"")+(VIL?"주민참여형 — 이격거리 적용 제외.":"주거 이격: "+s4t+".")+(LY?" 경계 이격 "+LY.set+"m 적용.":"")]);
+  var env=[];if(rS1)env.push(seiaY?"소규모 환경영향평가 대상"+(ratio?"("+ratio+")":"")+" — 환경청 협의":"소규모 환경영향평가 대상 아님"+(ratio?"("+ratio+")":""));if(rS10)env.push(disY?"재해영향평가 대상":"재해영향평가 대상 아님");if(R.kei2&&/신중/.test(R.kei2.v))env.push("국토환경성평가 2등급은 사내 신중검토 기준");
+  if(env.length)PM.push(["환경 검토",env.join(" · ")+"."]);
+  var fee=[];if(C.forest)fee.push("대체산림자원조성비 <b>약 "+won(C.forest.sum)+"</b> <span class='un'>("+esc((C.forest.lines||[]).join(" · "))+")</span>");if(C.farm)fee.push("농지보전부담금 <b>"+esc(C.farm)+"</b> <span class='un'>("+esc(C.farmD||"")+")</span>");
+  if(fee.length)PM.push(["부담금",fee.join("<br>")+"<br><span class='un'>필지 전체 전용 가정 — 실제는 허가 면적·공시지가·감면 여부에 따라 달라짐</span>",1]);
+  var LAW=["국토계획법 시행령 제56조",gun==="군"?sigun+" 군계획 조례":sigun+" 도시계획 조례"];if(rS1)LAW.push("환경영향평가법 시행령 별표 4");if(hasFarm)LAW.push("농지법 시행령");if(hasSan)LAW.push("산지관리법 시행령 별표 3의2 · 산림청 고시(대체산림자원조성비)");
+
   function render(map){var h="";
-    var jl=P.map(function(p){return p.jibun}).join(", ");
-    h+="<h1>"+esc(t1)+" 태양광 부지 검토</h1>";
-    h+="<p class='sub'>"+esc(sig)+" "+esc(jl)+" ("+n(O.total)+"㎡)</p>";
-    if(LY){var sureK=(LY.mods-(LY.cm||0))*LY.kw,allK=LY.cm?LY.mods*LY.kw:(LY.k2||null);h+="<div class='resbar' style='border:2px solid #1f3f9e;border-radius:8px;padding:3px 10px;margin:2px 0 4px;font-size:15px'><b>결과</b> &nbsp;확실한 구역 <b style='color:#1f3f9e'>약 "+n(sureK)+"kW</b>"+(allK?" · 신중검토까지 하면 <b style='color:#9c7400'>약 "+n(allK)+"kW</b>":"")+" <span style='font-size:12px;color:#555'>("+(LY.tp?"법면 통판·경사 "+LY.tp.tilt+"°·"+LY.tp.dir+"향":LY.rows+"단·"+LY.tilt+"°·정남")+" · "+Math.round(LY.kw*1000)+"Wp "+n(LY.mods)+"장)</span></div>"}
-    if(map&&map.url)h+="<img class='map' src='"+map.url+"' alt='배치도'>";
-    if(map&&map.url&&O.X&&O.X.length)h+="<p class='lg'><b style='color:#e01b1b'>■</b> 배치 안 되는 곳(회피·제외·직접 뺀 구역) &nbsp;<b style='color:#e0b800'>■</b> 신중검토(협의 결과에 따라 빠질 수 있음) &nbsp;<b style='color:#1f3f9e'>■</b> 모듈"+(LY&&LY.cau?" &nbsp;<b style='color:#9c7400'>■</b> 신중검토 구역 모듈":"")+" &nbsp;<b style='color:#e01b1b'>—</b> 부지 경계</p>";
-    /* 1 */
-    var CAU=Math.min(O.cau||0,O.ok||0),SURE=(O.ok||0)-CAU,CM=LY&&LY.cm?LY.cm:0,SM=LY?LY.mods-CM:0,kw=function(m){return LY?n(m*LY.kw,1)+"kWp":"-"};
-    h+="<div class='q'><h2><span>1.</span> 설치 가능 용량</h2><p class='a'>부지 "+n(O.total)+"㎡("+n(O.total/3.3058)+"평) 중 <b>설치 가능 "+n(SURE)+"㎡ ("+pct(SURE)+"%)</b>"+(CAU>=1?" + <b style='color:#9c7400'>협의 후 가능 "+n(CAU)+"㎡ ("+pct(CAU)+"%)</b>":"")+"</p>";
-    h+="<table><tr><th>구분</th><th>면적</th><th>모듈</th><th>용량</th></tr><tr><td>설치 가능</td><td class='r'>"+n(SURE)+"㎡</td><td class='r'>"+(LY?n(SM)+"장":"-")+"</td><td class='r'><b>"+kw(SM)+"</b></td></tr>"+(CAU>=1?"<tr><td style='color:#9c7400'>협의 후 가능(신중검토)</td><td class='r'>"+n(CAU)+"㎡</td><td class='r'>"+(LY?n(CM)+"장":"-")+"</td><td class='r'><b style='color:#9c7400'>"+kw(CM)+"</b></td></tr><tr><th>합계</th><th class='r'>"+n(O.ok)+"㎡</th><th class='r'>"+(LY?n(LY.mods)+"장":"-")+"</th><th class='r'>"+(LY?n(LY.kwp,1)+"kWp":"-")+"</th></tr>":"")+"</table>";
-    h+="<p class='sub'>"+(LY?Math.round(LY.kw*1000)+"Wp 모듈, "+(LY.tp?"법면 통판(경사 "+LY.tp.tilt+"°·"+LY.tp.dir+"향 "+LY.tp.asp+"°, 줄 간격 없음)":"세로 "+LY.rows+"단·"+LY.tilt+"°·음영각 "+LY.shade+"°")+"·경계 "+LY.set+"m 이격. 협의 후 가능 = 국토환경성 2등급 등 신중검토 구역(협의 결과에 따라 빠질 수 있음)":"배치 미계산")+"</p>";
-    h+="<table><tr><th>지번</th><th>지목</th><th>면적</th></tr>"+P.map(function(p){return "<tr><td>"+esc(p.jibun)+"</td><td>"+esc(p.jimok)+"</td><td class='r'>"+n(p.area)+"㎡</td></tr>"}).join("")+"<tr><th colspan='2'>합계 · "+esc(zoneShort||"")+"</th><th class='r'>"+n(O.total)+"㎡</th></tr></table>";
-    if(whyL.length)h+="<p class='a n'>설치에서 뺀 구간: "+esc(whyL.join(", "))+"</p>";h+="</div>";
-    var G=null;
-    /* 3 */
-    h+="<div class='q'><h2><span>2.</span> 부담금(대체산림자원조성비 · 농지보전부담금)</h2><ul>";
-    if(C.forest)h+="<li>대체산림자원조성비 <b>약 "+won(C.forest.sum)+"</b> <span class='n'>— "+esc((C.forest.lines||[]).join(" · "))+" (2026년 산림청 고시)</span></li>";
-    if(C.farm)h+="<li>농지보전부담금 <b>"+esc(C.farm)+"</b> <span class='n'>— "+esc(C.farmD||"")+"</span></li>";
-    if(!C.forest&&!C.farm)h+="<li>해당 없음(임야·농지 없음)</li>";
-    else h+="<li>합계 <b>약 "+won(C.tot||0)+"</b>"+" <span class='n'>(필지 전체 전용 기준, 실제는 허가 면적)</span></li>";
-    h+="</ul></div>";
-    /* 4 */
-    var ex=[];if(R.kei2&&/신중검토/.test(R.kei2.v)&&R.kei2.a)ex.push("★ 국토환경성평가 2등급 "+n(R.kei2.a)+"㎡(부지의 "+pct(R.kei2.a)+"%) — "+(O.seiaGate?"지금 면적은 소규모 환경영향평가 대상이 아니라 환경청 협의(신중검토) 대상은 아님. 다만 필지를 합쳐 대상이 되면 협의 항목이 되고, 시·군이 개발행위허가 때 따로 볼 수 있음":"환경청 협의 신중검토 항목. 설치 금지는 아니나 현황(경작·이용 상태) 소명·보전요소 회피 배치 필요, 협의 결과에 따라 그 구간이 빠질 수 있음"));
-    rows.forEach(function(r){if(!r[3]&&!/한전/.test(r[0]))ex.push(r[0]+": "+r[1])});
-    var all0=ex.concat(checks.filter(function(c){return !ex.some(function(e){return e.indexOf(c.split(" ")[0])>=0})}));
-    var all=all0.filter(function(x){return /^★/.test(x)||(x.match(/\(/g)||[]).length===(x.match(/\)/g)||[]).length});
-    h+="<div class='q'><h2><span>3.</span> 기타 예상되는 문제·확인 사항</h2><ul>"+(all.length?all.slice(0,9).map(function(x){return "<li>"+(/^★/.test(x)?"<b>"+esc(x.slice(2))+"</b>":esc(x))+"</li>"}).join(""):"<li>특별한 사항 없음</li>")+"</ul></div>";
-    h+="<div class='foot'><span>공공데이터 사전 검토(허가·협의 확정 아님) · 조회 "+esc(O.at)+"</span><span>(주)금호테크닉스</span></div>";
-    $("pg").innerHTML=h}
-  render(null);mkMap(1400,600).then(render).catch(function(){});
+    h+="<div class='hd'><b>사업개발 검토 &nbsp;/&nbsp; 육상태양광</b><span>내부 검토용 · "+esc(O.at)+"</span></div>";
+    h+="<h1>"+esc(ttl)+" 태양광 입지검토"+(LY?"<em>경계 이격 "+LY.set+"m</em>":"")+"</h1>";
+    h+="<div class='ad'><b>"+esc(sig)+" "+esc(P.length>3?P[0].jibun+" 외 "+(P.length-1)+"필지":jl)+"</b><span>"+esc(jm||"-")+" · "+esc(zoneOne||"-")+" · "+n(O.total)+"㎡ (약 "+n(O.total/3.3058)+"평)</span></div>";
+    h+="<div class='top'><div class='mapw'>"+(map&&map.url?"<img class='map' src='"+map.url+"' alt='배치도'>":"<div class='map' style='height:300px;display:flex;align-items:center;justify-content:center;color:#888'>배치도 그리는 중…</div>")+"</div><div class='side'>";
+    h+="<h3>"+(LY?LY.set+"m 이격 시 예상 용량":"예상 면적")+"</h3>";
+    if(LY){h+="<div class='card'><div class='t'><span><b>기본안</b> &nbsp;신중검토 제외</span><span>"+n(SM)+"장</span></div><div class='v'>"+kp(SM)+" <small>kWp</small></div></div>";
+      if(AM!=null&&addM>0)h+="<div class='card o'><div class='t'><span><b>조건부안</b> &nbsp;신중검토 포함</span><span>"+n(AM)+"장</span></div><div class='v'>"+kp(AM)+" <small>kWp</small></div></div>";
+    }else h+="<div class='card'><div class='t'><b>설치 가능 면적</b></div><div class='v'>"+n(SURE)+" <small>㎡</small></div></div>";
+    if(cauWhy.length&&addM>0)h+="<div class='note'><b>신중검토 사유</b><br>"+cauWhy.map(esc).join("<br>")+"</div>";
+    else if(LY)h+="<div class='note'>기본안은 파란색 모듈만 집계했습니다."+(addM>0?" 노란색 모듈 "+n(addM)+"장을 추가할 수 있다면 용량은 "+kp(addM)+"kWp 늘어납니다.":" 신중검토 구간은 없습니다.")+"</div>";
+    if(LY){h+="<div class='spec'><b>모듈</b><span>"+Math.round(LY.kw*1000)+"Wp · "+n(LY.l*1000)+" × "+n(LY.w*1000)+"mm</span>";
+      if(LY.tp)h+="<b>배치</b><span>법면 통판 · 경사 "+LY.tp.tilt+"° · "+esc(LY.tp.dir)+"향</span>";
+      else h+="<b>배치</b><span>정남향 · 세로 "+LY.rows+"단 · 경사 "+LY.tilt+"°</span><b>줄 간격</b><span>앞줄과 뒷줄 시작점 간 "+(LY.pitch?n(LY.pitch,2):"-")+"m</span><b>음영각</b><span>"+LY.shade+"° · 모듈 간격 "+Math.round(LY.mg*1000)+"mm</span>";
+      h+="</div>"}
+    h+="</div></div>";
+    h+="<p class='lg'><i style='background:#2f5aa8'></i>기본 모듈<i style='background:#f0a500'></i>신중검토 모듈<i style='background:#f3a29d'></i>배치 제외 구역<i style='background:#fbe7a6'></i>신중검토 구역<i style='background:#d23b32;height:3px;vertical-align:2px'></i>부지 경계"+(LY?"<i style='border-top:1.5px dashed #333;height:0;vertical-align:3px'></i>"+LY.set+"m 이격선":"")+(LY&&!LY.show?" &nbsp;<span class='un'>(모듈 위치는 상세 보기 잠금 해제 시 표시)</span>":"")+"</p>";
+    /* 비교표 */
+    h+="<h2>기본안과 조건부안 비교<span>회피·기타 제외 "+n(EXC)+"㎡ ("+(O.total?(EXC/O.total*100).toFixed(1):0)+"%)</span></h2>";
+    var pc=function(a){return O.total?(a/O.total*100).toFixed(1)+"%":"-"};
+    h+="<table class='cmp'><tr><th>구분</th><th class='r'>면적 (㎡)</th><th class='r'>모듈 수 (장)</th><th class='r'>용량 (kWp)</th><th class='r'>면적 비율</th></tr>";
+    h+="<tr><td>기본안</td><td class='r'>"+n(SURE)+"</td><td class='r'>"+(LY?n(SM):"-")+"</td><td class='r'><b>"+(LY?kp(SM):"-")+"</b></td><td class='r'>"+pc(SURE)+"</td></tr>";
+    if(CAU>=1){h+="<tr class='c'><td>신중검토 추가분</td><td class='r'>"+n(CAU)+"</td><td class='r'>"+(addM!=null?n(addM):"-")+"</td><td class='r'><b>"+(addM!=null?kp(addM):"-")+"</b></td><td class='r'>"+pc(CAU)+"</td></tr>";
+      h+="<tr class='s'><td>조건부안 합계</td><td class='r'>"+n(O.ok)+"</td><td class='r'>"+(AM!=null?n(AM):"-")+"</td><td class='r'>"+(AM!=null?kp(AM):"-")+"</td><td class='r'>"+pc(O.ok)+"</td></tr>"}
+    h+="</table>";
+    /* 종합 판정 */
+    h+="<div class='vd'><span>종합 판정 &nbsp;<b style='color:"+GC+"'>"+GD+"등급 · "+esc(GT)+"</b></span><span>사업 준비도 <b style='color:"+GC+"'>"+SC+" / 100점</b>"+(UNK?" · 미확인 "+UNK+"점 보류":"")+"</span></div>";
+    /* 체크리스트 */
+    h+="<h2>입지·인허가 체크리스트<span>기본안 기준 · 사내 평가 점수 / 배점</span></h2><table class='ck'>";
+    var IC={ok:"✓",wn:"△",bd:"△",un:"⊖"};
+    CK.forEach(function(c){var pcl=c.p==null?"un":c.p>=c.m?"ok":c.p===0?"bd":"wn";h+="<tr><td>"+esc(c.n)+"</td><td class='s "+c.c+"'>"+IC[c.c]+" "+esc(c.s)+"</td><td>"+esc(c.t)+"</td><td class='p "+pcl+"'>"+(c.p==null?"–":c.p)+" / "+c.m+"</td></tr>"});
+    h+="</table>";
+    /* 인허가 */
+    h+="<h2>인허가 및 비용 검토<span>공공데이터 사전 검토 · 허가·협의 확정 아님</span></h2><table class='pm'>";
+    PM.forEach(function(r){h+="<tr><td>"+esc(r[0])+"</td><td>"+(r[2]?r[1]:esc(r[1]))+"</td></tr>"});h+="</table>";
+    h+="<div class='foot'><span>자료 &nbsp;사내 입지검토 "+esc(O.at)+" 조회 · 공공데이터(브이월드·토지이음·생태자연도·한전 공개자료) · 모듈 위치는 가배치</span><span>근거 &nbsp;"+esc(LAW.join(" · "))+"</span><span class='co'>㈜금호테크닉스</span></div>";
+    $("pg").innerHTML=h;fit()}
+  /* A4 한 장(1123px) 넘으면 배치도 높이를 줄임 */
+  function fit(){var pg=$("pg"),im=pg.querySelector("img.map");if(!im)return;var w=0;function go(){var H=im.getBoundingClientRect().height;if(pg.scrollHeight>pg.clientHeight+1&&H>170&&w++<40){im.style.height=(H-10)+"px";im.style.objectFit="contain";go()}}if(im.complete)go();else im.onload=go}
+  render(null);mkMap(760,700).then(render).catch(function(){});
   $("bPrint").onclick=function(){window.print()};
 })();
 </script>
