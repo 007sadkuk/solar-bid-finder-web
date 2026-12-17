@@ -69,6 +69,12 @@ function bld_(list) {  // 건축물대장 표제부(주용도): pnu 여러 개(�
   var en = Object.keys(bad);
   return { b: out, e: bad, error: Object.keys(out).length ? "" : (en.length ? bad[en[0]] : "") };
 }
+function law_(p) {  // 법제처 자치법규 API 중계(브라우저 직접 호출이 막힐 때). OC는 브라우저가 보낸 값만 쓰고 저장·기록하지 않음
+  var path = String(p.path || ""); if (!/^(lawSearch|lawService)\.do$/.test(path) || !p.oc) return json_({ error: "bad request" });
+  var q = Object.keys(p).filter(function (k) { return ["action", "path", "oc"].indexOf(k) < 0; }).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(p[k]); }).join("&");
+  var r = UrlFetchApp.fetch("https://www.law.go.kr/DRF/" + path + "?OC=" + encodeURIComponent(p.oc) + "&" + q, { muteHttpExceptions: true });
+  return ContentService.createTextOutput(r.getContentText()).setMimeType(ContentService.MimeType.JSON);
+}
 function admin_(pw) {  // 관리자 화면: 비밀번호 확인(10회 틀리면 1시간 잠금) 후 기록 반환
   var c = CacheService.getScriptCache(), n = +(c.get("fail") || 0);
   if (n >= 10) return { error: "잠시 후 다시 시도하세요" };
@@ -80,6 +86,7 @@ function admin_(pw) {  // 관리자 화면: 비밀번호 확인(10회 틀리면 
 }
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (p.action === "law") return law_(p);
   if (p.action === "eco") return json_(eco_(p.bbox || ""));
   if (p.action === "bld") return json_(bld_(p.pnu || ""));
   if (p.action === "vtn") return json_(vtn_(p.bbox || ""));
