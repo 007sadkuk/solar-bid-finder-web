@@ -210,7 +210,7 @@
           if (again.length) { await new Promise(function (r) { setTimeout(r, 1200); }); await ask(again); } }
         // 전부 빈 결과면 조회 자체가 막힌 것으로 보고 모두 '조회 실패'(주택으로 간주) 처리
         var nonEmpty = pl.filter(function (k) { return bb[k] && bb[k].length; }).length;
-        if (pl.length >= 5 && !nonEmpty) pl.forEach(function (k) { be[k] = be[k] || "모두 빈 응답(조회 제한 가능성)"; });
+        if (pl.length && !nonEmpty) pl.forEach(function (k) { be[k] = be[k] || "모두 빈 응답(대장 미등록 또는 조회 오류 — 주택 여부 확인 불가)"; });
         Object.keys(be).forEach(function (k) { if (bb[k] && bb[k].length) delete be[k]; });
         if (any) { bldUse = bb; bldUse._fail = be; houses.forEach(function (h) { h.use = bb[h.pnu] || null; h.fail = !!be[h.pnu]; }); } else bldUse = { _err: lastErr }; } catch (e) { bldUse = { _err: e.message }; } }
   

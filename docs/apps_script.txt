@@ -48,18 +48,22 @@ function bld_(list) {  // 건축물대장 표제부(주용도): pnu 여러 개(�
   var ps = String(list || "").split(",").filter(function (x) { return /^\d{19}$/.test(x); }).slice(0, 60), key = encodeURIComponent(decodeURIComponent(DATA_KEY.trim()));
   if (!ps.length) return { error: "pnu" };
   var c = CacheService.getScriptCache(), out = {}, bad = {}, todo = [];
-  ps.forEach(function (p) { var v = c.get("bld" + p); if (v !== null) out[p] = JSON.parse(v); else todo.push(p); });
-  function url(p) { return { url: "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + key + "&sigunguCd=" + p.slice(0, 5) + "&bjdongCd=" + p.slice(5, 10) + "&platGbCd=" + (p.charAt(10) === "2" ? "1" : "0") + "&bun=" + p.slice(11, 15) + "&ji=" + p.slice(15, 19) + "&numOfRows=30&pageNo=1&_type=json", muteHttpExceptions: true }; }
+  ps.forEach(function (p) { var v = c.get("bld2" + p); if (v !== null) out[p] = JSON.parse(v); else todo.push(p); });
+  function gb(p, alt) { var g = p.charAt(10) === "2" ? "1" : "0"; return alt ? (g === "1" ? "0" : "1") : g; }  // 산 표기가 PNU(2)·건물관리번호(1)로 달라서, 빈 답이면 반대로 한 번 더
+  function url(p, alt) { return { url: "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + key + "&sigunguCd=" + p.slice(0, 5) + "&bjdongCd=" + p.slice(5, 10) + "&platGbCd=" + gb(p, alt) + "&bun=" + p.slice(11, 15) + "&ji=" + p.slice(15, 19) + "&numOfRows=30&pageNo=1&_type=json", muteHttpExceptions: true }; }
   function one(p, r) { var t = r.getContentText(), j = null; try { j = JSON.parse(t); } catch (x) { return "응답 " + r.getResponseCode() + " " + t.replace(/\s+/g, " ").slice(0, 120); }
     var h = (j.response || {}).header || {}, code = String(h.resultCode == null ? "" : h.resultCode);
     if (code && code !== "00" && code !== "0") return code + " " + (h.resultMsg || "");
     var it = (((j.response || {}).body || {}).items || {}).item; it = !it ? [] : Array.isArray(it) ? it : [it];
-    out[p] = it.map(function (x) { return x.mainPurpsCdNm || x.etcPurps || "?"; }); c.put("bld" + p, JSON.stringify(out[p]), 21600); return ""; }
+    out[p] = it.map(function (x) { return x.mainPurpsCdNm || x.etcPurps || "?"; }); if (out[p].length) c.put("bld2" + p, JSON.stringify(out[p]), 21600); return ""; }
   for (var k = 0; k < 2 && todo.length; k++) {  // 실패한 것만 한 번 더(천천히)
     if (k) Utilities.sleep(800);
     var rs = UrlFetchApp.fetchAll(todo.map(url)), left = [];
     rs.forEach(function (r, i) { var e = one(todo[i], r); if (e) { bad[todo[i]] = e; left.push(todo[i]); } else delete bad[todo[i]]; });
     todo = left; }
+  var emp = ps.filter(function (p) { return out[p] && !out[p].length && !bad[p]; });
+  if (emp.length) { var save = {}; emp.forEach(function (p) { save[p] = out[p]; delete out[p]; });
+    UrlFetchApp.fetchAll(emp.map(function (p) { return url(p, true); })).forEach(function (r, i) { var p = emp[i]; one(p, r); if (!out[p] || !out[p].length) { out[p] = save[p]; delete bad[p]; } }); }
   var en = Object.keys(bad);
   return { b: out, e: bad, error: Object.keys(out).length ? "" : (en.length ? bad[en[0]] : "") };
 }
