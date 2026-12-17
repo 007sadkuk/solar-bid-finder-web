@@ -145,6 +145,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     <section class="card" id="sunCard" hidden>
       <h2>☀ 발전 조건 (필지 안 구역별, 참고)</h2>
       <p class="sub" style="margin-top:-4px">허가와 별개로, 칸마다 <b>향(남향·북향)</b>, <b>주변 산 그림자</b>, <b>경사(공사 난이도)</b>를 따져 발전에 유리한 곳·불리한 곳을 나눴습니다.</p>
+      <div class="noprint sub" id="treeBar" style="margin:4px 0 6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">주변 숲 반영: 나무 높이 <input id="trH" type="number" min="0" max="40" step="1" value="0" style="width:56px">m · 방향 <select id="trD"><option value="W">서쪽</option><option value="SW">남서쪽</option><option value="S">남쪽</option><option value="SE">남동쪽</option><option value="E">동쪽</option><option value="A">사방</option></select> · 부지 경계에서 <input id="trS" type="number" min="0" step="1" value="5" style="width:52px">m부터 <input id="trW" type="number" min="10" step="10" value="200" style="width:60px">m 폭 <button class="btn s" type="button" id="trGo">다시 계산</button><span>(0 = 지형만. 공개 표고에는 나무가 없어 높이는 현장·로드뷰로 어림해 넣음)</span></div>
       <div id="sunBody"><p class="sub">계산 중…(주변 지형 받는 중)</p></div>
     </section>
     <section class="card">
@@ -401,6 +402,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       g.fillStyle="rgba(255,255,255,.9)";g.fillRect(6,Hh-22,lp+36,17);g.fillStyle="#111";g.fillRect(10,Hh-12,lp,3);g.textAlign="left";g.font="10px sans-serif";g.fillText(L0+"m",14+lp,Hh-9)})})}
   /* ☀ 발전 조건: 10m 블록마다 향·경사·주변 산 그림자(공개 표고 약 30m)로 발전 지수 [추정·비교용] */
   var SUN={key:null,blk:null,busy:false};
+  function treeOpt(){var v=function(id,d){var e=$(id);var x=e?parseFloat(e.value):NaN;return isNaN(x)?d:x};return {h:Math.max(0,Math.min(40,v("trH",0))),dir:($("trD")||{}).value||"W",s:Math.max(0,v("trS",5)),w:Math.max(10,v("trW",200))}}
+  try{document.addEventListener("click",function(e){if(e.target&&e.target.id==="trGo"){SUN.key=null;sunRun()}})}catch(_){}
   function sunPos(lat,n,t){var d2r=Math.PI/180,dec=23.44*Math.sin(2*Math.PI*(284+n)/365)*d2r,h=15*(t-12)*d2r,f=lat*d2r;
     var sa=Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(h),alt=Math.asin(sa);
     var az=Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(f)-Math.tan(dec)*Math.cos(f))/d2r+180;return {alt:alt/d2r,az:az}}
@@ -426,7 +429,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     $("costBody").innerHTML=h;
 }
   function sunRun(){var card=$("sunCard");if(!card||!D||!D.cells||!D.cells.length){if(card)card.hidden=true;return}card.hidden=false;
-    var key=D0&&D0.at?String(+D0.at)+"|"+(D0.P||[]).map(function(p){return p.pnu||p.jibun}).join(","):null;
+    var TR=treeOpt(),key=D0&&D0.at?String(+D0.at)+"|"+(D0.P||[]).map(function(p){return p.pnu||p.jibun}).join(",")+"|"+JSON.stringify(TR)+"|"+MOD.key:null;
     if(SUN.key===key&&SUN.blk){sunShow();return}if(SUN.busy)return;SUN.busy=true;$("sunBody").innerHTML="<p class='sub'>계산 중…(주변 지형 받는 중, 10~20초)</p>";
     var C=D0.cells,B=D0.B,kx=D0.kx,ky=D0.ky,lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;
     C.forEach(function(c){var lo=B[0]+(c.ix+.5)*D0.dlon,la=B[1]+(c.iy+.5)*D0.dlat;lo0=Math.min(lo0,lo);lo1=Math.max(lo1,lo);la0=Math.min(la0,la);la1=Math.max(la1,la)});
@@ -436,16 +439,34 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       C.forEach(function(c){var k=Math.floor(c.ix/bs)+","+Math.floor(c.iy/bs);(G[k]=G[k]||{n:0,lo:0,la:0}).n++;G[k].lo+=B[0]+(c.ix+.5)*D0.dlon;G[k].la+=B[1]+(c.iy+.5)*D0.dlat});
       /* 해 위치 표(매달 21일, 30분 간격) — 10° 남향 모듈면 직달 일사 가중치 */
       var SP=[],d2r=Math.PI/180,tot=0;[21,52,80,111,141,172,202,233,264,294,325,355].forEach(function(n){for(var t=5;t<=19;t+=0.5){var q=sunPos(lat,n,t);if(q.alt<=1)continue;var ci=Math.sin(q.alt*d2r)*Math.cos(10*d2r)+Math.cos(q.alt*d2r)*Math.sin(10*d2r)*Math.cos((q.az-180)*d2r);if(ci<=0)continue;var am=1/Math.sin(q.alt*d2r),w=ci*Math.pow(0.7,Math.pow(am,0.678));SP.push({alt:q.alt,az:q.az,w:w});tot+=w}});
-      var AZ=[];for(var a=40;a<=320;a+=10)AZ.push(a);var DS=[30,60,100,150,220,300,400,550,750,1000,1300,1650,2000];
-      var spec=modSpec(),Hm=spec.H||1.2,dep=spec.dep,flatPitch=spec.dep+spec.gap,tanA=Math.tan(MOD.shade*d2r);
+      /* 동지(12/21) 해 경로 5분 간격: 진태양시 → 한국시(경도·균시차 보정), 맑은 날 일사(직달+산란 근사) */
+      var lonC=(lo0+lo1)/2,off=((135-lonC)*4-1.6)/60,SD=[];for(var k5=0;k5<288;k5++){var t5=k5/12,q5=sunPos(lat,355,t5);if(q5.alt<=0)continue;var ci5=Math.sin(q5.alt*d2r)*Math.cos(10*d2r)+Math.cos(q5.alt*d2r)*Math.sin(10*d2r)*Math.cos((q5.az-180)*d2r),dni=1353*Math.pow(0.7,Math.pow(1/Math.sin(q5.alt*d2r),0.678));
+        SD.push({alt:q5.alt,az:q5.az,kst:t5+off,beam:Math.max(0,ci5)*dni,diff:0.1*dni*(1+Math.cos(10*d2r))/2})}
+      var dayH=SD.length/12,AZ=[];for(var a=40;a<=320;a+=10)AZ.push(a);var DS=[10,15,20,25,30,40,50,60,70,80,100,120,150,180,220,260,300,400,550,750,1000,1300,1650,2000];
+      var spec=modSpec(),Hm=spec.H||1.2,dep=spec.dep,flatPitch=spec.dep+spec.gap,tanA=Math.tan(MOD.shade*d2r),LS=spec.LS||(MOD.rows*spec.m.l+(MOD.rows-1)*MOD.mg),pitch0=spec.pitch;
+      /* 앞줄 그림자: 뒷줄 모듈 경사면이 가려지는 비율(평지, 정남향) */
+      var rowS=function(alt,az){var c=Math.cos((az-180)*d2r);if(c<=0.05)return 0;var tp=Math.tan(alt*d2r)/c;if(tp<=0)return 1;return Math.max(0,Math.min(1,1-pitch0/(LS*(Math.cos(10*d2r)+Math.sin(10*d2r)/tp))))};
+      var SITE=new Set(C.map(function(c){return c.ix+","+c.iy})),inSite=function(lo,la){return SITE.has(Math.floor((lo-B[0])/D0.dlon)+","+Math.floor((la-B[1])/D0.dlat))};
+      var SEC={W:[225,315],SW:[180,270],S:[135,225],SE:[90,180],E:[45,135],A:[0,360]}[TR.dir]||[225,315],inSec=function(a){return a>=SEC[0]&&a<=SEC[1]};
+      var hzAt=function(hz,az){var a0=Math.floor(az/10)*10,a1=a0+10,h0=hz[a0]!==undefined?hz[a0]:-90,h1=hz[a1]!==undefined?hz[a1]:h0;return h0+(h1-h0)*(az-a0)/10};
+      var BASE=1312/365; /* 전국 평균 1,312kWh/kWp·년(한국태양에너지학회 2019)을 그늘 없는 기준으로 */
       Object.keys(G).forEach(function(k){var g=G[k],lo=g.lo/g.n,la=g.la/g.n,z0=el(lo,la),d=15;
         var zE=el(lo+d/kx,la),zW=el(lo-d/kx,la),zN=el(lo,la+d/ky),zS=el(lo,la-d/ky),gx=(zE-zW)/(2*d),gy=(zN-zS)/(2*d);
         var sl=Math.atan(Math.hypot(gx,gy))/d2r,asp=(Math.atan2(-gx,-gy)/d2r+360)%360; /* 비탈이 바라보는 방향(0=북,180=남) */
-        var hz={};AZ.forEach(function(a){var m=-90,sa=Math.sin(a*d2r),ca=Math.cos(a*d2r);DS.forEach(function(r){var e=el(lo+r*sa/kx,la+r*ca/ky);if(isNaN(e))return;var an=Math.atan((e-z0-1)/r)/d2r;if(an>m)m=an});hz[a]=m});
-        var bl=0;SP.forEach(function(q){var a=Math.round(q.az/10)*10,h=hz[a]!==undefined?hz[a]:-90;if(q.alt<h)bl+=q.w});var loss=tot?bl/tot:0;
+        var hz0={},hzT={};AZ.forEach(function(a){var sa=Math.sin(a*d2r),ca=Math.cos(a*d2r),m0=-90,mT=-90,re=null;
+          if(TR.h>0&&inSec(a)){re=0;for(var r=5;r<=600;r+=5){if(!inSite(lo+r*sa/kx,la+r*ca/ky)){re=r;break}}}
+          DS.forEach(function(r){var e=el(lo+r*sa/kx,la+r*ca/ky);if(isNaN(e))return;var an=Math.atan((e-z0-1)/r)/d2r;if(an>m0)m0=an;
+            var eT=e+(re!==null&&r>=re+TR.s&&r<=re+TR.s+TR.w?TR.h:0),aT=Math.atan((eT-z0-1)/r)/d2r;if(aT>mT)mT=aT});
+          if(re!==null){[TR.s,TR.s+5,TR.s+15,TR.s+30].forEach(function(dd){var r=re+dd;if(r>re+TR.s+TR.w)return;var e=el(lo+r*sa/kx,la+r*ca/ky);if(isNaN(e))return;var aT=Math.atan((e+TR.h-z0-1)/r)/d2r;if(aT>mT)mT=aT})}
+          hz0[a]=m0;hzT[a]=TR.h>0?mT:m0});
+        var calc=function(hz){var bl=0,rl=0;SP.forEach(function(q){var h=hzAt(hz,q.az);if(q.alt<h)bl+=q.w;else rl+=q.w*rowS(q.alt,q.az)});
+          var sunH=0,blk=0,E=0;SD.forEach(function(q){var vis=q.alt>hzAt(hz,q.az);if(vis){sunH+=1/12;E+=(q.beam*(1-rowS(q.alt,q.az))+q.diff)/12}else{E+=q.diff/12;if(q.kst>=9&&q.kst<15)blk+=1/12}});
+          var loss=tot?bl/tot:0,rlo=tot?rl/tot:0;return {loss:loss,sunH:sunH,blk:blk,gen:E/1000*0.8,ann:BASE*(1-0.55*(loss+rlo))}};
+        var R0=calc(hz0),RT=TR.h>0?calc(hzT):R0;
         /* 남북 방향 지면 경사(남향 비탈 +): 그림자 길이 = H/(tan(음영각)+tan(θ)) */
         var th=Math.atan(gy)/d2r,den=tanA+Math.tan(th*d2r),gap=den>0.05?Hm/den:Hm/0.05,pitch=dep+gap,dens=Math.max(0.3,Math.min(1.25,flatPitch/pitch));
-        g.sl=isNaN(sl)?null:sl;g.asp=asp;g.loss=loss;g.dens=dens;g.idx=(1-0.65*loss)*dens;g.th=th});
+        g.sl=isNaN(sl)?null:sl;g.asp=asp;g.loss=RT.loss;g.dens=dens;g.idx=(1-0.65*RT.loss)*dens;g.th=th;g.r0=R0;g.rt=RT});
+      SUN.dayH=dayH;SUN.tr=TR;
       SUN.blk={G:G,bs:bs};SUN.key=key;SUN.busy=false;sunShow()}).catch(function(e){SUN.busy=false;$("sunBody").innerHTML="<p class='sub'>주변 지형 자료를 받지 못해 계산하지 못했습니다("+esc(e.message||e)+").</p>"})}
   function sunZone(g){if(!g||g.sl==null)return null;if(g.loss>0.12||g.dens<0.8||g.sl>=25)return "bad";if(g.loss<0.05&&g.dens>=0.95&&g.sl<15)return "good";return "mid"}
   function sunShow(){var Z=SUN.blk;if(!Z||!D)return;var bs=Z.bs,G=Z.G,S=J.sum,ZC={good:"#2e9e4f",mid:"#f0b400",bad:"#e3242b"},ZN={good:"유리",mid:"보통",bad:"불리"};
@@ -461,12 +482,22 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       "<div style='flex:1;min-width:260px'><table class='sumt' style='width:100%;font-size:14px'><tr><th>구역</th><th>설치 가능 면적</th><th>산 그림자<br>손실</th><th>배치 밀도<br>(평지=100%)</th><th>발전 지수<br>(평지=100)</th></tr>"+row("good")+row("mid")+row("bad")+"</table>"+
       (k1!=null&&k2!=null&&AO.bad>0?"<p style='margin:8px 0 0'>· 유리+보통만 하면 약 <b>"+py(AO.good+AO.mid)+" · 약 "+Math.round(k1).toLocaleString()+"kW</b><br>· 불리까지 다 하면 약 "+py(okA)+" · 약 "+Math.round(k2).toLocaleString()+"kW</p>":"")+
       "<p class='sub' style='margin:8px 0 0'>· 산 그림자 손실: 주변 2km 지형에 해가 가려지는 비율(직사광 기준, 매달 21일 30분 간격).<br>· 배치 밀도: 북향 비탈은 그림자가 길어 줄 간격을 넓혀야 해서 같은 땅에 모듈이 덜 들어감(남향은 반대).<br>· 발전 지수 = (1 − 0.65×그림자 손실) × 배치 밀도, 평지·그늘 없음 = 100.<br>· 기준: 불리 = 그림자 손실 12% 초과·배치 밀도 80% 미만·경사 25° 이상 중 하나, 유리 = 손실 5% 미만·밀도 95% 이상·경사 15° 미만. [추정] 공개 표고(약 30m)로 계산한 비교용 값이며, 실제 발전량은 발전량 시뮬레이션으로 확인.</p></div></div>";
+    /* 동지·연평균 발전시간(설치 가능 구역 면적 가중) */
+    try{var agg=function(f){var A0=0,su=0,mn=1e9,mx=-1e9,ge=0,an=0,b0=0,b1=0,b2=0;D.cells.forEach(function(c){if(c.no)return;var g=zOf(c);if(!g||!g.r0)return;var r=f(g),a=D.P[c.p].cellA;A0+=a;su+=a*r.sunH;mn=Math.min(mn,r.sunH);mx=Math.max(mx,r.sunH);ge+=a*r.gen;an+=a*r.ann;if(r.blk<1/24)b0+=a;else if(r.blk<1)b1+=a;else b2+=a});
+        return A0?{sun:su/A0,mn:mn,mx:mx,gen:ge/A0,ann:an/A0,b0:b0/A0,b1:b1/A0,b2:b2/A0}:null};
+      var T0=agg(function(g){return g.r0}),TT=SUN.tr&&SUN.tr.h>0?agg(function(g){return g.rt}):null,kwp=LAY&&LAY.tables?LAY.kwp:null,f1=function(x){return x.toFixed(1)},yk=function(r){return kwp?Math.round(r.ann*365*kwp).toLocaleString()+"kWh":"-"};
+      if(T0){var DN={W:"서쪽",SW:"남서쪽",S:"남쪽",SE:"남동쪽",E:"동쪽",A:"사방"},tr=SUN.tr||{};
+        var rw=function(nm,r){return "<tr><td>"+nm+"</td><td style='text-align:right'>"+f1(r.sun)+"h <span class='sub'>("+f1(r.mn)+"~"+f1(r.mx)+")</span></td><td style='text-align:right'>"+pc(r.b0)+" / "+pc(r.b1)+" / "+pc(r.b2)+"</td><td style='text-align:right'>"+r.gen.toFixed(2)+"h</td><td style='text-align:right'><b>"+r.ann.toFixed(2)+"h</b> <span class='sub'>("+Math.round(r.ann*365).toLocaleString()+")</span></td><td style='text-align:right'>"+yk(r)+"</td></tr>"};
+        h+="<h3 style='margin:14px 0 4px'>동지·연평균 발전시간 <span class='sub'>(설치 가능 구역 평균, [추정])</span></h3><div class='tw'><table class='sumt' style='width:100%;font-size:13.5px'><tr><th>구분</th><th>동지 일조시간<br>(최소~최대)</th><th>동지 9~15시 가림<br>없음 / 1h 미만 / 1h 이상</th><th>동지 맑은 날<br>발전시간</th><th>연평균 발전시간<br>(kWh/kWp·년)</th><th>연간 발전량"+(kwp?"<br>("+Math.round(kwp).toLocaleString()+"kWp)":"")+"</th></tr>"+
+          (TT?rw("숲 반영("+DN[tr.dir]+" "+tr.h+"m)",TT)+rw("숲 제거 시(지형만)",T0):rw("지형만",T0))+"</table></div>";
+        if(TT&&kwp){var dk=(T0.ann-TT.ann)*365*kwp;h+="<p style='margin:6px 0 0'>· "+DN[tr.dir]+" 숲을 없애면 연 약 <b>"+(dk>=0?"+":"")+Math.round(dk).toLocaleString()+"kWh</b> ("+(TT.ann?(dk>=0?"+":"")+((T0.ann/TT.ann-1)*100).toFixed(1):"0")+"%) · 동지 일조 "+f1(TT.sun)+"h → "+f1(T0.sun)+"h</p>"}
+        h+="<p class='sub' style='margin:6px 0 0'>· 동지 해 길이 "+f1(SUN.dayH||0)+"h(12월 21일, 한국시 기준). 동지 맑은 날 발전시간 = 구름 없는 날 10° 남향 경사면 일사 × PR 0.8(앞줄 그림자 포함).<br>· 연평균 발전시간 = 전국 평균 1,312kWh/kWp·년(하루 3.6h, 한국태양에너지학회 2019)을 그늘 없는 기준으로 놓고, 산·숲 그늘과 앞줄 그림자로 가려지는 직사광 손실을 뺀 값(직사광 비중 55% 가정). 지역 기상 차이는 반영 안 함.<br>· 공개 표고 약 30m 기준이라 부지 가장자리는 오차가 큼. 숲은 입력한 높이·범위로 가정(겨울엔 잎이 없어 실제 가림은 덜할 수 있음). 사업 확정 전 발전량 시뮬레이션으로 확인.</p>"}}catch(_){}
     $("sunBody").innerHTML=h;
     /* 지도: 위성사진 + 구역 색 */
     var cv=$("sunCv"),sh=D.shift||{dx:0,dy:0},B=D.B,Wd=340;
     var mx=function(lon,z){return (lon+180)/360*Math.pow(2,z)*256},my=function(lat,z){var r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)*256};
     var lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v){lo0=Math.min(lo0,v[0]);lo1=Math.max(lo1,v[0]);la0=Math.min(la0,v[1]);la1=Math.max(la1,v[1])})})});
-    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var z=19;while(z>12&&(mx(lo1,z)-mx(lo0,z))>Wd*0.86)z--;
+    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var z=19;while(z>12&&((mx(lo1,z)-mx(lo0,z))>Wd*0.86||(my(la0,z)-my(la1,z))>340*0.86))z--;
     var cx=(mx(lo0,z)+mx(lo1,z))/2,cy=(my(la0,z)+my(la1,z))/2,Hh=Math.max(200,Math.min(340,(my(la0,z)-my(la1,z))/0.86)),ox=cx-Wd/2,oy=cy-Hh/2,jobs=[];
     for(var tx=Math.floor(ox/256);tx<=Math.floor((ox+Wd)/256);tx++)for(var ty=Math.floor(oy/256);ty<=Math.floor((oy+Hh)/256);ty++)jobs.push({x:tx,y:ty,p:mmTile(z,tx,ty)});
     Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){var R2=2;cv.width=Wd*R2;cv.height=Hh*R2;cv.style.height="auto";cv.style.aspectRatio=W+" / "+Math.round(Hh);var g=cv.getContext("2d");g.scale(R2,R2);g.fillStyle="#c9d3c4";g.fillRect(0,0,Wd,Hh);
