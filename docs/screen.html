@@ -178,7 +178,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script>/* 입지검토: 상세 모듈 배치 잠금 없음(항상 표시) — 초안·배치도 페이지는 ldet.js 그대로 */window.LDET={ok:function(){return true},onChange:function(){},lock:function(){},unlock:function(){},reset:function(){}};</script>
-<script src="screen.js?v=20261217e"></script>
+<script src="screen.js?v=20261217f"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -342,7 +342,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     else R2.appendChild(el("p","sub","국토환경성평가 등급 자료를 불러오지 못했습니다."));
     R2.appendChild(el("h3",null,"2. 입지를 회피해야 할 지역"));if(S.seiaGate){var gN=el("p","sub","※ 소규모 환경영향평가 대상이 아니어서(면적 기준) 이 항목은 환경청 협의에 쓰이지 않습니다 — 참고로만 표시하고 설치 가능 면적에서 빼지 않았습니다(생태자연도 1등급 제외).");gN.style.cssText="color:#b26a00;margin:2px 0 6px";R2.appendChild(gN)}R2.appendChild(tbl(J.rows.filter(function(r){return r.g===G}),["입지 회피 지역","해당 여부","비고"]));
     R2.appendChild(el("h3",null,"3. 신중 검토 지역"));if(S.seiaGate){var gN=el("p","sub","※ 소규모 환경영향평가 대상이 아니어서(면적 기준) 이 항목은 환경청 협의에 쓰이지 않습니다 — 참고로만 표시하고 설치 가능 면적에서 빼지 않았습니다(생태자연도 1등급 제외).");gN.style.cssText="color:#b26a00;margin:2px 0 6px";R2.appendChild(gN)}R2.appendChild(tbl(J.rows.filter(function(r){return r.g===G2}),["입지의 신중한 검토 필요 지역","해당 여부","비고"]));
-    var CF=cauFixList();if(CF.length){R2.appendChild(el("h3",null,"신중검토 구간을 풀어내는 방법"));CF.forEach(function(x){R2.appendChild(el("p",null,"■ "+x.t+(x.a?" ("+n(x.a)+")":"")));var ol=el("ol");x.steps.forEach(function(t,i){ol.appendChild(el("li",null,t+(i===x.steps.length-1&&LAY&&LAY.tables?" 현재 배치 기준 약 "+Math.round(LAY.kwp).toLocaleString()+"kWp(신중검토 구역 제외).":"")))});R2.appendChild(ol)});R2.appendChild(el("p","sub",cauFixNote()))}
+    var CF=cauFixList();if(CF.length){R2.appendChild(el("h3",null,"신중검토 구간을 풀어내는 방법"));CF.forEach(function(x){R2.appendChild(el("p",null,"■ "+x.t+(x.a?" ("+n(x.a)+")":"")));var ol=el("ol");x.steps.forEach(function(t,i){ol.appendChild(el("li",null,t+(i===x.steps.length-1&&LAY&&LAY.tables?" 현재 배치 기준 약 "+Math.round(LAY.cau?baseM()*modSpec().m.kw:LAY.kwp).toLocaleString()+"kWp(신중검토 구역 제외).":"")))});R2.appendChild(ol)});R2.appendChild(el("p","sub",cauFixNote()))}
     R2.appendChild(el("p","sub","동물 이동로·생태축, 수질, 경관 조망점 등 나머지 신중검토 항목은 공개 자료로 판정하지 않으며 현장 확인이 필요합니다."));
     var FR=J.rows.filter(function(r){return r.g==="농지(전·답·과) 개발행위 확인"});if(FR.length){R2.appendChild(el("h3",null,"농지(전·답·과) 개발행위 확인 사항"));var TF=el("table"),hf=el("tr");["항목","판정","내용"].forEach(function(x,i){hf.appendChild(el("th",i===2?"bi":null,x))});TF.appendChild(hf);
       FR.forEach(function(r){var o=ox(r.v),tr=el("tr",o[0]==="△"?"hit":null);tr.appendChild(el("td",null,r.t));tr.appendChild(el("td","ox "+o[1],r.v));tr.appendChild(el("td",null,r.d));TF.appendChild(tr)});R2.appendChild(TF);
@@ -620,7 +620,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
      브라우저에서 직접 부르기가 막히면 Apps Script 중계(action=law)로. 결과는 시군별 30일 저장 */
   var EDGE_LIVE={};
   async function edgeLive(){var oc="";try{oc=localStorage.getItem("law_oc")||""}catch(_){}if(!oc||!D||!D.P||!D.P[0])return;
-    var c=String(D.P[0].pnu||"").slice(0,5),ck="edge:"+c;try{var cv=JSON.parse(localStorage.getItem(ck)||"null");if(cv&&Date.now()-cv.t<30*864e5){EDGE_LIVE[c]=cv.r;return edgeApply()}}catch(_){}
+    var c=String(D.P[0].pnu||"").slice(0,5),ck="edge:"+c;try{var cv=JSON.parse(localStorage.getItem(ck)||"null");if(cv&&Date.now()-cv.t<30*864e5){var nb0=edgeNote();EDGE_LIVE[c]=cv.r;return edgeApply(nb0)}}catch(_){}
     var tk=String(D.P[0].addr||"").split(/\s+/),sg=tk[1]||"";if(!/(시|군)$/.test(sg))return;
     async function drf(path,qs){var u="https://www.law.go.kr/DRF/"+path+"?OC="+encodeURIComponent(oc)+"&type=JSON&"+qs,t=null;
       try{var r=await fetch(u);if(r.ok)t=await r.text()}catch(_){}
@@ -633,8 +633,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       var bj=await drf("lawService.do","target=ordin&"+(h["자치법규일련번호"]||h.MST?"MST=":"ID=")+encodeURIComponent(mst));if(!bj)return;
       var txt=[];walk(bj,function(o){Object.keys(o).forEach(function(k){if(typeof o[k]==="string")txt.push(o[k])})});
       var e=Screen.edgeParse(txt.join(" | ")),res=e?{m:e.m,txt:e.txt,name:sg,src:h["자치법규명"]+" 전문(법제처 API 실시간)",st:"실시간"}:{none:true,live:true,name:sg};
-      EDGE_LIVE[c]=res;try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),r:res}))}catch(_){}edgeApply()}catch(_){}}
-  function edgeApply(){try{if(ADJ||!D)return;var m=edgeMin();if(m!==MOD.set){MOD.set=m;redo()}}catch(_){}}
+      var nb=edgeNote();EDGE_LIVE[c]=res;try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),r:res}))}catch(_){}edgeApply(nb)}catch(_){}}
+  function edgeApply(nb){try{if(ADJ||!D)return;var m=edgeMin();if(m!==MOD.set){MOD.set=m;redo()}else if(nb!==undefined&&nb!==edgeNote())redo()}catch(_){}}
   function edgeMin(){var e=edgeRule();return e&&e.m?Math.max(MOD0.set,e.m):MOD0.set}
   function edgeNote(){var e=edgeRule();if(!e)return "(조례 자료 없음 — 경계 이격 확인 필요)";if(e.none)return "("+e.name+(e.live?" 조례 전문에":" 조례 자동 추출본에")+" 경계 이격 조항 없음 — 기본값)";return MOD.set>=e.m?"("+e.name+" 조례 "+e.m+"m)":"("+e.name+" 조례 "+e.m+"m 미만 — 확인 필요)"}
   function adjReset(){Object.assign(MOD,MOD0);MOD.set=edgeMin();if(ADJ&&ADJ.cfg.cau)MOD.cau=false;ADJ=null}
@@ -765,7 +765,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function layTxt(){var o=LAY;if(!o)return "";var cap=o.kwp.toLocaleString("ko-KR",{maximumFractionDigits:2})+"kWp";
     if(o.tp){var cm0=o.cau?cauM(o):0,kw0=modSpec().m.kw,t=o.tp;return "모듈 배치(법면 통판 — 경사 "+t.tilt.toFixed(1)+"°["+t.tSrc+"] · 방향 "+Math.round(t.asp)+"° "+t.dir+"향["+t.aSrc+"] · 모듈 가로 눕힘 · 줄 간격 없음 · 모듈 간 "+(MOD.mg*1000)+"mm · 경계 이격 "+MOD.set+"m): "+o.mods.toLocaleString()+"장 · "+cap+(cm0?" — 그중 황토색 패널 "+cm0.toLocaleString()+"장 · "+Math.round(cm0*kw0).toLocaleString()+"kWp는 신중검토 구역":"")+" · 통판 블록 "+o.blocks+"개(직사각형, 큰 순: "+(o.bsz||[]).slice(0,6).join(", ")+(o.bsz&&o.bsz.length>6?" 외":"")+")"+(o.target?(o.short?". ⚠ 목표 "+o.target.toLocaleString()+"장보다 "+o.short.toLocaleString()+"장 부족":". 목표 "+o.target.toLocaleString()+"장에 맞춤"):"")+". 법면 경사·방향은 격자·도로선으로 자동 판정한 값이라 측량으로 확인 필요. 배수로·소단·점검통로·반사광은 반영 안 함"}
     if(!o.tables)return "모듈 배치: 테이블(최소 "+MOD.minCol+"열×"+MOD.rows+"단, 약 "+(MOD.minCol*modSpec().colW).toFixed(1)+"×"+o.dep.toFixed(1)+"m)이 하나도 안 들어감 — 남는 땅이 경계·제외구역 이격을 빼면 너무 좁음";
-    var cm=o.cau?cauM(o):0,kwm=modSpec().m.kw;return "모듈 배치"+(o.cau?(cm?"":"(신중검토 구역 없음)"):"(신중검토 구역 제외)")+": "+o.mods.toLocaleString()+"장 · "+cap+(cm?" — 그중 황토색 패널 "+cm.toLocaleString()+"장 · "+Math.round(cm*kwm).toLocaleString()+"kWp는 신중검토 구역(협의 결과에 따라 빠질 수 있음), 확실한 구역만 "+(o.mods-cm).toLocaleString()+"장 · "+Math.round((o.mods-cm)*kwm).toLocaleString()+"kWp":"")+" · 테이블 "+o.tables+"개("+o.blocks+"개 구역"+(o.small?", 그중 테이블 "+MOD.small+"개 미만 작은 구역 "+o.small+"곳 "+o.smallM+"장 포함":"")+")"+(LAY2&&LAY2.tables?" — 신중검토 구역까지 쓰면 "+LAY2.mods.toLocaleString()+"장 · "+Math.round(LAY2.kwp).toLocaleString()+"kWp":"")+(o.target?(o.short?". ⚠ 목표 "+o.target.toLocaleString()+"장보다 "+o.short.toLocaleString()+"장 부족("+(CINC.size?"지정 구역":"이 땅")+" 최대 "+o.full.toLocaleString()+"장)":o.trim?". 목표 "+o.target.toLocaleString()+"장에 맞춤(최대 "+o.full.toLocaleString()+"장 중 북쪽 열부터 "+o.trim.toLocaleString()+"장 덜어냄)":""):"")+(CINC.size?". 지정한 설치 구역(하늘색) 안에서만 배치":"")+(ADJ?". 목표 용량을 채우려고 설계값 조정: "+adjTxt()+"(기본: 음영각 25°·테이블 간격 0.5m·최대 12열·이격 2m)":"")+". 기준: "+layDesc()+". 정남향·평지 기준이며 토목·지장물·진입로는 반영 안 함"}
+    var cm=o.cau?cauM(o):0,kwm=modSpec().m.kw;return "모듈 배치"+(o.cau?(cm?"":"(신중검토 구역 없음)"):"(신중검토 구역 제외)")+": "+o.mods.toLocaleString()+"장 · "+cap+(cm?" — 그중 황토색 패널 "+cm.toLocaleString()+"장 · "+Math.round(cm*kwm).toLocaleString()+"kWp는 신중검토 구역(협의 결과에 따라 빠질 수 있음), 확실한 구역만 따로 배치하면 "+(o===LAY?baseM():o.mods-cm).toLocaleString()+"장 · "+Math.round((o===LAY?baseM():o.mods-cm)*kwm).toLocaleString()+"kWp":"")+" · 테이블 "+o.tables+"개("+o.blocks+"개 구역"+(o.small?", 그중 테이블 "+MOD.small+"개 미만 작은 구역 "+o.small+"곳 "+o.smallM+"장 포함":"")+")"+(LAY2&&LAY2.tables?" — 신중검토 구역까지 쓰면 "+LAY2.mods.toLocaleString()+"장 · "+Math.round(LAY2.kwp).toLocaleString()+"kWp":"")+(o.target?(o.short?". ⚠ 목표 "+o.target.toLocaleString()+"장보다 "+o.short.toLocaleString()+"장 부족("+(CINC.size?"지정 구역":"이 땅")+" 최대 "+o.full.toLocaleString()+"장)":o.trim?". 목표 "+o.target.toLocaleString()+"장에 맞춤(최대 "+o.full.toLocaleString()+"장 중 북쪽 열부터 "+o.trim.toLocaleString()+"장 덜어냄)":""):"")+(CINC.size?". 지정한 설치 구역(하늘색) 안에서만 배치":"")+(ADJ?". 목표 용량을 채우려고 설계값 조정: "+adjTxt()+"(기본: 음영각 25°·테이블 간격 0.5m·최대 12열·이격 2m)":"")+". 기준: "+layDesc()+". 정남향·평지 기준이며 토목·지장물·진입로는 반영 안 함"}
   var GUEX=[],TP={on:false,tilt:"",asp:""},TPO=null,ZCUT=null,RDL=false,D0=null,SITE=null,cutMode="",CINC=new Set(),PT="x",CX=new Set(),PICK=false,SCUT=null,CUT=[],cutPts=null,cutLay=null,cutTmp=null;
   function pickCells(ll,add){if(!D)return;var sh=D.shift||{dx:0,dy:0},lon=ll.lng-sh.dx,lat=ll.lat-sh.dy,ix=Math.floor((lon-D.B[0])/D.dlon),iy=Math.floor((lat-D.B[1])/D.dlat),r=+$("pickR").value||0;
     var SS=PT==="i"?CINC:CX;if(!r){var k=ix+","+iy;if(add)SS.add(k);else SS.delete(k);return}

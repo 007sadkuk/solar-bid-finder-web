@@ -725,7 +725,8 @@
     if ((D.zoneUnk || []).length) cond.push("분류 안 된 지역·지구: " + D.zoneUnk.join("·") + " — 태양광 제한 여부 시군 확인");
     cond.push("매장유산(문화재) 조사 필요 여부: 2025.2.13부터 지표조사 대상 규정이 「국가유산영향진단법」으로 옮겨짐 — 시군 문화유산 담당에 확인");
     cond.push("한전 계통 접속 가능 여부 문의(공개자료와 실제가 다를 수 있음)");
-    if (village) cond.push(rule ? (Math.max.apply(null, rule.tiers.map(function (t) { return t.d; }).concat([0])) <= 100 && !rule.road ? "햇빛소득마을 공고 요건(시군 이격 기준 주거 100m·도로 0m 이하) 충족 — " + rule.name + " 주거 " + rule.house + "m" : "햇빛소득마을 공고 요건 미충족 가능 — " + rule.name + " 조례 주거 " + rule.house + "m") : "햇빛소득마을 공고 요건: 이 시군 조례 이격이 주거 100m·도로 0m 이하인지(또는 기준 없음) 확인");
+    var ruleH = rule ? Math.max.apply(null, rule.tiers.map(function (t) { return t.d; }).concat([0])) : 0;
+    if (village) cond.push(rule ? (ruleH <= 100 && !rule.road ? "햇빛소득마을 공고 요건(시군 이격 기준 주거 100m·도로 0m 이하) 충족 — " + rule.name + " 주거 " + ruleH + "m" : "햇빛소득마을 공고 요건 미충족 가능 — " + rule.name + " 조례 주거 " + ruleH + "m") : "햇빛소득마을 공고 요건: 이 시군 조례 이격이 주거 100m·도로 0m 이하인지(또는 기준 없음) 확인");
     // 신뢰도: 설치 불가로 뺀 면적 중 공식 자료로 확정된 것 / 추정이 섞인 것, 그리고 직접 확인할 것
     var cf = { fix: 0, est: 0, items: [] }, ce = { veg: 0, slope: 0, gx: 0 };
     D.cells.forEach(function (c) { if (!c.no) return; var a = P[c.p].cellA, e = false;
