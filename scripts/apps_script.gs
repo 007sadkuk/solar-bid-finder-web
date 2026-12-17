@@ -1,4 +1,4 @@
-// KEYS_FROM_PROPERTIES — 키는 Apps Script 「프로젝트 설정 → 스크립트 속성」에 DATA_KEY·KEPCO_KEY로 넣습니다(코드에는 키를 두지 않음). GitHub 자동 배포는 이 줄이 있어야 동작합니다.
+// KEYS_FROM_PROPERTIES — 키·관리자 비밀번호는 Apps Script 「프로젝트 설정 → 스크립트 속성」에 DATA_KEY·KEPCO_KEY·ADMIN_PW로 넣습니다(코드에는 키를 두지 않음). GitHub 자동 배포는 이 줄이 있어야 동작합니다.
 function prop_(k, d) { try { var v = PropertiesService.getScriptProperties().getProperty(k); return v ? String(v).trim() : d; } catch (e) { return d; } }
 var NOTIFY_EMAIL = "kukdas700@gmail.com";
 var DATA_KEY = prop_("DATA_KEY", "여기에_인증키");
@@ -72,7 +72,8 @@ function bld_(list) {  // 건축물대장 표제부(주용도): pnu 여러 개(�
 function admin_(pw) {  // 관리자 화면: 비밀번호 확인(10회 틀리면 1시간 잠금) 후 기록 반환
   var c = CacheService.getScriptCache(), n = +(c.get("fail") || 0);
   if (n >= 10) return { error: "잠시 후 다시 시도하세요" };
-  if (hex_(pw || "") !== "6a2dbdf30a1306f82541c097b4b7b7691c91b9a895e89a621937a2b34a64abc6") { c.put("fail", String(n + 1), 3600); return { error: "비밀번호가 맞지 않습니다" }; }
+  var AP = prop_("ADMIN_PW", ""); if (!AP) return { error: "관리자 비밀번호가 설정되지 않았습니다(스크립트 속성 ADMIN_PW)" };
+  if (hex_(pw || "") !== hex_(AP)) { c.put("fail", String(n + 1), 3600); return { error: "비밀번호가 맞지 않습니다" }; }
   var ss = book_(), out = {};
   ["검색", "상담", "관심 필지", "관심 매물", "카톡 상담 클릭"].forEach(function (k) { var s = ss.getSheetByName(k); if (!s || s.getLastRow() < 2) { out[k] = []; return; }
     var v = s.getDataRange().getDisplayValues(); out[k] = [v[0]].concat(v.slice(Math.max(1, v.length - 500))); });

@@ -169,7 +169,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script src="ldet.js?v=20261214a"></script>
-<script src="screen.js?v=20261214e"></script>
+<script src="screen.js?v=20261217b"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -363,11 +363,11 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function mmDraw(){var cs=document.querySelectorAll("canvas[data-mmk]");if(!cs.length||!D)return;var sh=D.shift||{dx:0,dy:0},B=D.B,C=D.cells;
     var mx=function(lon,z){return (lon+180)/360*Math.pow(2,z)*256},my=function(lat,z){var r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)*256};
     var lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v){lo0=Math.min(lo0,v[0]);lo1=Math.max(lo1,v[0]);la0=Math.min(la0,v[1]);la1=Math.max(la1,v[1])})})});
-    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var W=300,z=19;while(z>12&&(mx(lo1,z)-mx(lo0,z))>W*0.86)z--;
+    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var W=300,z=19;while(z>12&&((mx(lo1,z)-mx(lo0,z))>W*0.86||(my(la0,z)-my(la1,z))>300*0.86))z--;
     var cx=(mx(lo0,z)+mx(lo1,z))/2,cy=(my(la0,z)+my(la1,z))/2,Hh=Math.max(170,Math.min(300,(my(la0,z)-my(la1,z))/0.86)),ox=cx-W/2,oy=cy-Hh/2;
     var tx0=Math.floor(ox/256),tx1=Math.floor((ox+W)/256),ty0=Math.floor(oy/256),ty1=Math.floor((oy+Hh)/256),jobs=[];
     for(var tx=tx0;tx<=tx1;tx++)for(var ty=ty0;ty<=ty1;ty++)jobs.push({x:tx,y:ty,p:mmTile(z,tx,ty)});
-    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){Array.prototype.forEach.call(cs,function(cv){var sp=(window._MM||{})[cv.dataset.mmk];if(!sp)return;var R2=2;cv.width=W*R2;cv.height=Hh*R2;cv.style.height=Math.round(Hh)+"px";var g=cv.getContext("2d");g.scale(R2,R2);
+    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){Array.prototype.forEach.call(cs,function(cv){var sp=(window._MM||{})[cv.dataset.mmk];if(!sp)return;var R2=2;cv.width=W*R2;cv.height=Hh*R2;cv.style.height="auto";cv.style.aspectRatio=W+" / "+Math.round(Hh);var g=cv.getContext("2d");g.scale(R2,R2);
       g.fillStyle="#c9d3c4";g.fillRect(0,0,W,Hh);imgs.forEach(function(im,i){if(im)g.drawImage(im,jobs[i].x*256-ox,jobs[i].y*256-oy,256,256)});
       var P2=function(lon,lat){return [mx(lon+sh.dx,z)-ox,my(lat+sh.dy,z)-oy]};
       /* 바깥 어둡게 */
