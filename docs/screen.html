@@ -380,11 +380,11 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
   function mmDrawW(cs,W){var sh=D.shift||{dx:0,dy:0},B=D.B,C=D.cells;
     var mx=function(lon,z){return (lon+180)/360*Math.pow(2,z)*256},my=function(lat,z){var r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)*256};
     var lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v){lo0=Math.min(lo0,v[0]);lo1=Math.max(lo1,v[0]);la0=Math.min(la0,v[1]);la1=Math.max(la1,v[1])})})});
-    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var z=19;while(z>12&&(mx(lo1,z)-mx(lo0,z))>W*0.86)z--;
+    lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var z=19;while(z>12&&((mx(lo1,z)-mx(lo0,z))>W*0.86||(my(la0,z)-my(la1,z))>300*0.86))z--;
     var cx=(mx(lo0,z)+mx(lo1,z))/2,cy=(my(la0,z)+my(la1,z))/2,Hh=Math.max(170,Math.min(300,(my(la0,z)-my(la1,z))/0.86)),ox=cx-W/2,oy=cy-Hh/2;
     var tx0=Math.floor(ox/256),tx1=Math.floor((ox+W)/256),ty0=Math.floor(oy/256),ty1=Math.floor((oy+Hh)/256),jobs=[];
     for(var tx=tx0;tx<=tx1;tx++)for(var ty=ty0;ty<=ty1;ty++)jobs.push({x:tx,y:ty,p:mmTile(z,tx,ty)});
-    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){Array.prototype.forEach.call(cs,function(cv){var sp=(window._MM||{})[cv.dataset.mmk];if(!sp)return;var R2=2;cv.width=W*R2;cv.height=Hh*R2;cv.style.height=Math.round(Hh)+"px";var g=cv.getContext("2d");g.scale(R2,R2);
+    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){Array.prototype.forEach.call(cs,function(cv){var sp=(window._MM||{})[cv.dataset.mmk];if(!sp)return;var R2=2;cv.width=W*R2;cv.height=Hh*R2;cv.style.height="auto";cv.style.aspectRatio=W+" / "+Math.round(Hh);var g=cv.getContext("2d");g.scale(R2,R2);
       g.fillStyle="#c9d3c4";g.fillRect(0,0,W,Hh);imgs.forEach(function(im,i){if(im)g.drawImage(im,jobs[i].x*256-ox,jobs[i].y*256-oy,256,256)});
       var P2=function(lon,lat){return [mx(lon+sh.dx,z)-ox,my(lat+sh.dy,z)-oy]};
       /* 바깥 어둡게 */
@@ -469,7 +469,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     lo0+=sh.dx;lo1+=sh.dx;la0+=sh.dy;la1+=sh.dy;var z=19;while(z>12&&(mx(lo1,z)-mx(lo0,z))>Wd*0.86)z--;
     var cx=(mx(lo0,z)+mx(lo1,z))/2,cy=(my(la0,z)+my(la1,z))/2,Hh=Math.max(200,Math.min(340,(my(la0,z)-my(la1,z))/0.86)),ox=cx-Wd/2,oy=cy-Hh/2,jobs=[];
     for(var tx=Math.floor(ox/256);tx<=Math.floor((ox+Wd)/256);tx++)for(var ty=Math.floor(oy/256);ty<=Math.floor((oy+Hh)/256);ty++)jobs.push({x:tx,y:ty,p:mmTile(z,tx,ty)});
-    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){var R2=2;cv.width=Wd*R2;cv.height=Hh*R2;cv.style.height=Math.round(Hh)+"px";var g=cv.getContext("2d");g.scale(R2,R2);g.fillStyle="#c9d3c4";g.fillRect(0,0,Wd,Hh);
+    Promise.all(jobs.map(function(j){return j.p})).then(function(imgs){var R2=2;cv.width=Wd*R2;cv.height=Hh*R2;cv.style.height="auto";cv.style.aspectRatio=W+" / "+Math.round(Hh);var g=cv.getContext("2d");g.scale(R2,R2);g.fillStyle="#c9d3c4";g.fillRect(0,0,Wd,Hh);
       imgs.forEach(function(im,i){if(im)g.drawImage(im,jobs[i].x*256-ox,jobs[i].y*256-oy,256,256)});
       var P2=function(lon,lat){return [mx(lon+sh.dx,z)-ox,my(lat+sh.dy,z)-oy]};
       g.save();g.beginPath();g.rect(0,0,Wd,Hh);D.P.forEach(function(p){p.rings.forEach(function(q){q.r.forEach(function(v,i){var a=P2(v[0],v[1]);i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1])});g.closePath()})});g.fillStyle="rgba(0,0,0,.35)";g.fill("evenodd");g.restore();
@@ -544,7 +544,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var why=(S.why||[]).filter(function(w){return w[1]>=T*0.03}).slice(0,5),seen={},L=[],ZL="";
     try{var zl=[];(D.P||[]).forEach(function(p,i){var zi=(D.zgInfo&&D.zgInfo[i])||[],ip=(D.infPart&&D.infPart[i])||[];
       zi.forEach(function(z){if(z.cut)zl.push(esc(p.jibun)+" "+esc(z.name)+(z.kind.indexOf("도시계획시설")===0?"(도시계획시설)":"")+" — <b>자동으로 뺌 약 "+z.a.toLocaleString()+"㎡</b>(공식 도면)");else zl.push(esc(p.jibun)+" "+esc(z.name)+" — 도면상 약 "+z.a.toLocaleString()+"㎡ 겹치지만 토지이용계획에는 표시 없음 → <b>확인 필요</b>(빼지 않음)")});
-      ip.forEach(function(nm){var same=zi.filter(function(z){return z.cut&&nm.replace(/구역$/,"").indexOf(z.name.replace(/\(.*\)/,""))===0});zl.push(esc(p.jibun)+" "+esc(nm)+" 일부 걸침 — "+(same.length?"같은 이름의 "+esc(same[0].name)+" 시설 범위는 자동으로 뺐고, "+esc(nm)+" 경계는 보통 이와 같지만 공개 도면이 없어 <b>확인 필요</b>":"<b>경계 자료 없음 → 확인 필요</b>"+(typeof ZCUT!=="undefined"?"(지도 아래 「걸친 범위 빼기」에 토지이음 확인도면을 넣으면 반영)":"(토지이음 확인도면으로 확인)")))})});
+      ip.forEach(function(nm){var same=zi.filter(function(z){return z.cut&&nm.replace(/구역$/,"").indexOf(z.name.replace(/\(.*\)/,""))===0});zl.push(esc(p.jibun)+" "+esc(nm)+" 일부 걸침 — "+(same.length?"같은 이름의 "+esc(same[0].name)+" 시설 범위는 자동으로 뺐고, "+esc(nm)+" 경계는 보통 이와 같지만 공개 도면이 없어 <b>확인 필요</b>":"<b>경계 자료 없음 → 확인 필요</b>(토지이음 확인도면으로 확인)"))})});
       if(zl.length)ZL="<b>걸쳐 있는 규제 구역 — 확인 필요</b><br>· "+zl.join("<br>· ")}catch(_){}
     /* 이유를 세 묶음으로: ① 입지 회피(배치 안 함) ② 신중검토(황토 패널) ③ 그 밖에 빠지는 곳 */
     var AVRE=/^(생태자연도|국토환경성평가 1|경사 15° 이상 산림|멸종위기종|산사태|정맥|식생등급 자료 없음)/;
