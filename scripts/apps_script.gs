@@ -1,6 +1,8 @@
+// KEYS_FROM_PROPERTIES — 키는 Apps Script 「프로젝트 설정 → 스크립트 속성」에 DATA_KEY·KEPCO_KEY로 넣습니다(코드에는 키를 두지 않음). GitHub 자동 배포는 이 줄이 있어야 동작합니다.
+function prop_(k, d) { try { var v = PropertiesService.getScriptProperties().getProperty(k); return v ? String(v).trim() : d; } catch (e) { return d; } }
 var NOTIFY_EMAIL = "kukdas700@gmail.com";
-var DATA_KEY = "여기에_인증키";
-var KEPCO_KEY = "여기에_한전키";  // 한전 전력데이터 개방포털(bigdata.kepco.co.kr) API 키 — 계통 여유용량 조회용
+var DATA_KEY = prop_("DATA_KEY", "여기에_인증키");
+var KEPCO_KEY = prop_("KEPCO_KEY", "여기에_한전키");  // 한전 전력데이터 개방포털(bigdata.kepco.co.kr) API 키 — 계통 여유용량 조회용
 var SITE = "https://007sadkuk.github.io/solar-bid-finder-web/";
 var HS = ["시각","입력 주소","찾은 주소","PNU","찾음","용도지역","면적㎡","가능 판정","오류"];
 var HW = ["등록 시각","이메일","연락처","땅 주소","PNU","리","지목","마지막 확인"];

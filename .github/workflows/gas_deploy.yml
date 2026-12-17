@@ -1,0 +1,46 @@
+# Apps Script 자동 배포: scripts/apps_script.gs가 바뀌어 main에 올라오면 같은 웹앱 주소(배포 ID)로 새 버전 배포
+# 필요한 GitHub Secrets: CLASPRC_JSON(clasp 로그인 토큰 파일 내용), GAS_SCRIPT_ID(Apps Script 프로젝트 설정의 스크립트 ID)
+# 배포 ID는 docs/site-config.js의 endpoint 주소(/macros/s/<배포ID>/exec)에서 읽음
+name: gas-deploy
+on:
+  push:
+    branches: [main]
+    paths: [scripts/apps_script.gs]
+  workflow_dispatch:
+concurrency: { group: gas-deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 준비 확인
+        id: chk
+        env: { RC: "${{ secrets.CLASPRC_JSON }}", SID: "${{ secrets.GAS_SCRIPT_ID }}" }
+        run: |
+          if [ -z "$RC" ] || [ -z "$SID" ]; then echo "::warning::CLASPRC_JSON 또는 GAS_SCRIPT_ID 시크릿이 없어 배포를 건너뜁니다."; echo "go=0" >> $GITHUB_OUTPUT; exit 0; fi
+          DID=$(grep -oE 'macros/s/[A-Za-z0-9_-]+/exec' docs/site-config.js | head -1 | sed -E 's#macros/s/##; s#/exec##')
+          if [ -z "$DID" ]; then echo "::error::site-config.js에서 배포 ID를 못 찾음"; exit 1; fi
+          echo "::add-mask::$DID"; echo "did=$DID" >> $GITHUB_OUTPUT; echo "go=1" >> $GITHUB_OUTPUT
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.go == '1'
+        with: { node-version: 20 }
+      - name: 배포
+        if: steps.chk.outputs.go == '1'
+        env: { RC: "${{ secrets.CLASPRC_JSON }}", SID: "${{ secrets.GAS_SCRIPT_ID }}", DID: "${{ steps.chk.outputs.did }}" }
+        run: |
+          set -e
+          npm i -g @google/clasp@2.4.2 >/dev/null
+          printf '%s' "$RC" > ~/.clasprc.json
+          mkdir gas && cd gas
+          printf '{"scriptId":"%s"}' "$SID" > .clasp.json
+          clasp pull >/dev/null
+          # 지금 올라가 있는 코드 파일(하나)을 찾아 저장소 코드로 교체 — appsscript.json(웹앱 설정)은 그대로 둠
+          F=$(ls *.js *.gs 2>/dev/null || true); N=$(echo "$F" | grep -c . || true)
+          if [ "$N" != "1" ]; then echo "::error::Apps Script 코드 파일이 1개가 아님($N개) — 자동 배포 중단"; exit 1; fi
+          # 안전장치: 키를 스크립트 속성으로 옮긴 코드가 이미 올라가 있어야 배포(옮기기 전 코드를 덮어 키가 사라지는 것 방지)
+          if ! grep -q "KEYS_FROM_PROPERTIES" "$F"; then echo "::error::현재 Apps Script에 키가 코드 안에 있습니다. 스크립트 속성(DATA_KEY·KEPCO_KEY) 설정 후 새 코드를 한 번 직접 붙여넣어 주세요. 자동 배포 중단"; exit 1; fi
+          cp ../scripts/apps_script.gs "$F"
+          clasp push -f
+          clasp deploy -i "$DID" -d "auto ${GITHUB_SHA::7}" >/dev/null
+          echo "배포 완료 ${GITHUB_SHA::7}"
+          rm -f ~/.clasprc.json
