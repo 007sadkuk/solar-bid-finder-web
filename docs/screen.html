@@ -173,13 +173,13 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="core.js?v=20261029c"></script>
 <script src="vwkey.js"></script>
 <script src="site-config.js?v=20261030a"></script>
-<script src="geo.js?v=20261112a"></script>
+<script src="geo.js?v=20261218a"></script>
 <script src="screen-rules.js?v=20261217b"></script>
 <script src="birds.js?v=20261214a"></script>
 <script src="ordinance.js?v=20261119a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script>/* 입지검토: 상세 모듈 배치 잠금 없음(항상 표시) — 초안·배치도 페이지는 ldet.js 그대로 */window.LDET={ok:function(){return true},onChange:function(){},lock:function(){},unlock:function(){},reset:function(){}};</script>
-<script src="screen.js?v=20261218a"></script>
+<script src="screen.js?v=20261218b"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -277,7 +277,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     D.P.forEach(function(p,i){if(!need[i])return;sel(p.jibun+" ("+p.jimok+")"+(has2?" — 2등급 밖":""),[["","자동(이용상황으로 추정)"],["4+","Ⅳ등급 이상(산림 등)"],["5","Ⅴ등급 이하(농경지·나지 등)"]],vegP[i],function(v){vegP[i]=v})});
     var note=$("vegNote");var np=D.cells.filter(function(c){return c.vl}).length;note.textContent=(np?"2026년 생태자연도 고시도면에 식생보전등급이 적힌 곳은 그 값을 그대로 썼습니다(사업지의 "+Math.round(np/D.cells.length*100)+"%). ":"")+(D.vlab&&!D.vlab.cov?"이 지역은 고시도면 자료를 아직 넣지 않아 ":"")+"나머지는 생태자연도 군락명(식재림 Ⅳ, 자연림 Ⅲ)과 이용상황으로 자동 판단했습니다."}
   function redo(){J=Screen.judge(D,veg2,vegP,{biz:BIZ,cutCells:CX,cutZone:ZCUT,cut:CUT,cutSlope:SCUT,seiaGate:SEIAG,roadLease:RDL,guEx:GUEX,floating:FLT,floatPct:FLTP});try{eumUI()}catch(_){}try{var hasRd=D.P.some(function(p){return Array.isArray(p.ned)&&p.ned.some(function(x){return x[0]==="도로구역"&&x[1]==="1"})});$("rdlW").hidden=!hasRd;$("rdl").checked=RDL;$("fltW").hidden=!D.P.some(function(p){return p.jcode==="유"});$("flt").checked=FLT;$("fltP").value=FLTP;$("tpW").hidden=!(hasRd&&RDL);$("tpOn").checked=TP.on;$("tpTilt").value=TP.tilt;$("tpAsp").value=TP.asp;
-      var gu=D.P.filter(function(p){return p.jcode==="구"});$("guW").hidden=!(RDL&&gu.length);$("guList").innerHTML=gu.map(function(p){return "<label><input type='checkbox' data-gu='"+esc(p.jibun)+"'"+(GUEX.indexOf(p.jibun)>=0?" checked":"")+"> "+esc(p.jibun)+"</label>"}).join(" ")}catch(_){}try{layAll()}catch(e){LAY=null;LAY2=null;LAYB=null}head();report();rows();per();drawMap();srcs();try{sunRun()}catch(e){}try{costRun()}catch(e){console.warn(e)}}
+      var gu=D.P.filter(function(p){return p.jcode==="구"});$("guW").hidden=!(RDL&&gu.length);$("guList").innerHTML=gu.map(function(p){return "<label><input type='checkbox' data-gu='"+esc(p.jibun)+"'"+(GUEX.indexOf(p.jibun)>=0?" checked":"")+"> "+esc(p.jibun)+(function(){var g=(Array.isArray(D.guCheck)?D.guCheck:[]).filter(function(x){return x.inSite&&x.jibun===p.jibun})[0];if(!g||!Screen.guScore)return "";var r=Screen.guScore(g);return " <small style='color:"+(r.lv==="높음"?"#c0392b":r.lv==="보통"?"#b9770e":"#1e8449")+"'>(물길 "+r.lv+")</small>"})()+"</label>"}).join(" ")}catch(_){}try{layAll()}catch(e){LAY=null;LAY2=null;LAYB=null}head();report();rows();per();drawMap();srcs();try{sunRun()}catch(e){}try{costRun()}catch(e){console.warn(e)}}
   /* 입지검토서 형식(협의지침 표) */
   function ox(v){return /^회피|^신중검토/.test(v)?["O","o"]:/^해당없음|^대상 아님|^확인됨/.test(v)?["X","x"]:/^주의|^맹지|^대상/.test(v)?["△","t"]:["-",""]}
   function ppTxt(pp){return pp.map(function(x){return x[0]+" "+(x[2]>=0.6?"대부분 ":x[2]<0.15?"일부 ":"")+x[1].toLocaleString()+"㎡"}).join(", ")}

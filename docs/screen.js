@@ -16,6 +16,32 @@
   /* 조례 「부지 경계 ↔ 발전설비」 최소 이격(m) 자동 추출: 조례 발췌문에서 "부지 경계로부터 N미터 이상 이격/완충공간" 문구를 찾음(30m 이하만) */
   function edgeParse(t) { t = String(t || ""); var re = /(부지|부지의|부지\s)\s*경계(?:선)?\s*(?:로부터|에서|와|으로부터)[^.。|]{0,25}?(\d+(?:\.\d+)?)\s*(?:m|미터)\s*이상[^.。|]{0,12}?(이격|완충|떨어)/g, m, best = null;
     while ((m = re.exec(t))) { var v = +m[2]; if (v > 0 && v <= 30 && (!best || v > best.m)) best = { m: v, txt: m[0].trim() }; } return best; }
+  /* 구거 물길 판정 [추정 규칙]: 이용상황·이어진 물길·부지 안 저지대로 점수. 3점 이상 높음, 1~2 보통, 0 이하 낮음 */
+  function guScore(g) {
+    var sc = 0, why = [], u = String(g.use || "");
+    if (/하천|구거|유지|수로|저수|제방/.test(u)) { sc += 2; why.push("토지특성 이용상황 '" + u + "' — 지금도 물길로 쓰임(+2)"); }
+    else if (u) { sc -= 2; why.push("토지특성 이용상황 '" + u + "' — 현황은 물길이 아님(기능 상실 추정, −2)"); }
+    else why.push("이용상황 자료 없음(0)");
+    if (g.inSite) {
+      var cn = g.conn || [], st = cn.filter(function (c) { return c.c === "천" || c.c === "유"; }), gu = cn.filter(function (c) { return c.c === "구"; });
+      var lst = cn.map(function (c) { return c.j + "(" + c.n + (c.inside ? "·사업지 안" : "") + ")"; }).join(", ");
+      if (st.length) { sc += 2; why.push("하천·유지와 이어짐: " + lst + "(+2)"); }
+      else if (gu.length >= 2) { sc += 2; why.push("양쪽으로 구거가 이어짐: " + lst + "(+2)"); }
+      else if (gu.length === 1) { sc += 1; why.push("한쪽만 구거와 이어짐: " + lst + "(+1)"); }
+      else { sc -= 1; why.push("이어진 물길 필지 없음 — 끊긴 구거 추정(−1)"); }
+      if (g.low === true) { sc += 1; why.push("부지 안에서 낮은 쪽(하위 30%)에 있음 — 빗물이 모이는 자리(+1)"); }
+      else if (g.low === false) why.push("부지 안 낮은 쪽은 아님(0)");
+    }
+    var lv = sc >= 3 ? "높음" : sc >= 1 ? "보통" : "낮음";
+    if (!g.inSite) lv = /하천|구거|유지|수로|저수|제방/.test(u) ? "물길(이용상황)" : u ? "기능 상실 추정" : "확인 필요";
+    var o = g.own || {}, ow = o.own || "", own = ow ? ow + (o.inst ? "(" + o.inst + ")" : "") : "확인 불가";
+    var how = /국유|국가/.test(ow) ? "국유 구거 — 기능이 없으면 용도폐지 후 매수, 쓰는 중이면 사용·점용허가 [확인 필요: 관리청]" :
+      /도유|시유|군유|구유|시·도|시도|시군/.test(ow) ? "시·군(도) 소유 — 해당 시·군과 용도폐지·사용허가 협의 [확인 필요]" :
+      /법인/.test(ow) ? "법인 소유 — 한국농어촌공사 농업기반시설이면 사용이 어려울 수 있음 [확인 필요]" :
+      /개인|종중|단체/.test(ow) ? "사유 구거 — 소유자 매매·사용승낙, 물길이면 배수 대체 필요" : "소유 확인 필요(등기부)";
+    var act = !g.inSite ? "사업지 빗물을 이쪽으로 빼면 점용·사용허가 필요" : lv === "높음" ? "배치에서 빼거나, 흄관 매설로 물길을 살리고 점용·사용허가" : lv === "보통" ? "현장(우기) 물 흐름 확인 후 결정" : "용도폐지·매입 또는 사용허가로 부지에 포함 검토";
+    return { sc: sc, lv: lv, why: why, own: own, how: how, act: act };
+  }
   function edgeFind(P) { var R = window.SCREEN_RULES || {}, c = String((P[0] && P[0].pnu) || "").slice(0, 5), src = [];
     if (R.ordSlope && R.ordSlope[c]) src.push(R.ordSlope[c]); var O = window.SCREEN_ORD; if (O) { var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]]) { src.push(O.N[k[i]]); break; } }
     if (!src.length) return null; for (var j = 0; j < src.length; j++) { var o = src[j], e = edgeParse([o.setbackOrd, o.rule, o.jichim].join(" | ")); if (e) return { m: e.m, txt: e.txt, name: String(o.name || "").replace(/^.*\s/, ""), src: o.src || "", st: "자동 추출" }; }
@@ -312,12 +338,30 @@
         if (!rs.some(function (r) { var rb = bbox(r); return rb[0] <= bx[2] + 1e-5 && rb[2] >= bx[0] - 1e-5 && rb[1] <= bx[3] + 1e-5 && rb[3] >= bx[1] - 1e-5; })) return;
         var L = p.rings.reduce(function (s, o) { return s + shared(o.r, rs); }, 0); if (L > 0.5) touch.push({ i: i, L: L }); });
       if (!touch.length) return;
-      if (/^(구|천|유)$/.test(ji.code)) { waterNb.push({ jibun: String(pr.jibun).replace(/\s*\S$/, "").trim() || String(pr.jibun), name: ji.name }); return; }
+      if (/^(구|천|유)$/.test(ji.code)) { waterNb.push({ jibun: String(pr.jibun).replace(/\s*\S$/, "").trim() || String(pr.jibun), name: ji.name, code: ji.code, pnu: String(pr.pnu || ""), touch: touch.map(function (t) { return t.i; }) }); return; }
       if (ji.code === "도") roads.push({ jibun: String(pr.jibun), touch: touch }); else touch.forEach(function (t) { if (t.L >= 2) forestNb[t.i] = (forestNb[t.i] || 0) + 1; }); });
     // 사업지 안 지목 '임' 필지와 맞닿은 경작지도 산림 연접으로 봄
     P.forEach(function (p, i) { if (p.jcode !== "임") return; P.forEach(function (q, j) { if (i === j || forestNb[j]) return;
       var L = q.rings.reduce(function (s, o) { return s + shared(o.r, p.rings.map(function (x) { return x.r; })); }, 0); if (L >= 2) forestNb[j] = (forestNb[j] || 0) + 1; }); });
 
+    /* 구거 객관 지표: 사업지 안 구거 + 맞닿은 바깥 구거 — 이용상황(토지특성), 소유구분(토지소유정보), 이어진 물길, 부지 안 저지대 여부 */
+    var guCheck = [];
+    try {
+      var wAll = {}; waterNb.forEach(function (w) { if (!wAll[w.pnu]) wAll[w.pnu] = w; });
+      var inGu = []; P.forEach(function (p, i) { if (p.jcode === "구") inGu.push(i); });
+      var outGu = Object.keys(wAll).map(function (k) { return wAll[k]; }).filter(function (w) { return w.code === "구"; }).slice(0, 8);
+      var els = cells.filter(function (c) { return c.el !== null && c.el !== undefined; }).map(function (c) { return c.el; }).sort(function (a, b) { return a - b; });
+      var q30 = els.length ? els[Math.floor(els.length * 0.3)] : null;
+      var own = await Promise.all(inGu.map(function (i) { return P[i].pnu; }).concat(outGu.map(function (w) { return w.pnu; })).map(function (pn) { return BFGeo.possession ? BFGeo.possession(pn).catch(function () { return null; }) : Promise.resolve(null); }));
+      var olc = await Promise.all(outGu.map(function (w) { return BFGeo.landChar(w.pnu).catch(function () { return null; }); }));
+      inGu.forEach(function (i, k) {
+        var conn = waterNb.filter(function (w) { return w.touch.indexOf(i) >= 0; }).map(function (w) { return { j: w.jibun, c: w.code, n: w.name }; });
+        P.forEach(function (q, j) { if (j === i || !/^(구|천|유)$/.test(q.jcode)) return; var L = q.rings.reduce(function (s2, o) { return s2 + shared(o.r, P[i].rings.map(function (x) { return x.r; })); }, 0); if (L > 0.5) conn.push({ j: q.jibun, c: q.jcode, n: q.jimok, inside: true }); });
+        var ce = cells.filter(function (c) { return c.p === i && c.el !== null && c.el !== undefined; }), me = ce.length ? ce.reduce(function (s2, c) { return s2 + c.el; }, 0) / ce.length : null;
+        guCheck.push({ jibun: P[i].jibun, inSite: true, area: Math.round(P[i].area), use: (P[i].lc && P[i].lc.use) || "", own: own[k], conn: conn, low: (me !== null && q30 !== null) ? me <= q30 : null });
+      });
+      outGu.forEach(function (w, k) { guCheck.push({ jibun: w.jibun, inSite: false, use: (olc[k] && olc[k].use) || "", own: own[inGu.length + k], conn: [], touchJ: w.touch.map(function (i) { return P[i].jibun; }) }); });
+    } catch (e) { guCheck = { err: e.message }; }
     var grid = await gridP;
     // 정맥(9정맥 종주코스 선형) — 실제 위치 기준 최단거리
     var ridge = null;
@@ -347,7 +391,7 @@
     var _hb = await bldUseP, bldUse = _hb.bldUse; houses = _hb.houses;
     prog("판정하고 있습니다", 95);
     return { at: new Date(), P: P, miss: miss, B: B, step: step, dlon: dlon, dlat: dlat, nx: nx, ny: ny, cells: cells, shift: SH, kx: kx, ky: ky, zgInfo: zgInfo, zgErr: zgErr,
-      fsErr: fsErr, fsN: fsN, agriOK: !agR.err, sanji: sanji, kei: kei, acc: acc, grid: grid, vlab: vlab, vtn: vtn.err ? { err: vtn.err } : { ok: true, n: vtn.f.length, keys: vtn.f[0] ? Object.keys(vtn.f[0].o) : [] }, ridge: ridge, sgg: P[0].pnu.slice(0, 5), eco: eco.err ? { err: eco.err } : { ok: true, n: eco.f.length, attrs: eco.attrs, extra: eco.f.some(function (f) { return !!f.x; }) }, bldUse: bldUse, demErr: demErr, zones: zones, roads: roads, forestNb: forestNb, waterNb: waterNb, houses: houses };
+      fsErr: fsErr, fsN: fsN, agriOK: !agR.err, sanji: sanji, kei: kei, acc: acc, grid: grid, vlab: vlab, vtn: vtn.err ? { err: vtn.err } : { ok: true, n: vtn.f.length, keys: vtn.f[0] ? Object.keys(vtn.f[0].o) : [] }, ridge: ridge, sgg: P[0].pnu.slice(0, 5), eco: eco.err ? { err: eco.err } : { ok: true, n: eco.f.length, attrs: eco.attrs, extra: eco.f.some(function (f) { return !!f.x; }) }, bldUse: bldUse, demErr: demErr, zones: zones, roads: roads, forestNb: forestNb, waterNb: waterNb, guCheck: guCheck, houses: houses };
   }
 
   /* ── 판정: 식생보전등급 입력(veg2: 2등급 구간, vegP[i]: 필지별 그 밖의 구간)에 따라 다시 계산 ──
@@ -775,6 +819,15 @@
       var WN = D.waterNb || [], wseen = {}; WN = WN.filter(function (w) { if (wseen[w.jibun]) return false; wseen[w.jibun] = 1; return true; });
       V(G4, "f5", "배수 — 구거·하천·유지와 맞닿음", WN.length ? "주의(점용 확인)" : "수동확인필요", null,
         WN.length ? "맞닿은 " + WN.map(function (w) { return w.jibun + "(" + w.name + ")"; }).join(", ") + " — 이쪽으로 배수하면 구거·하천 점용허가 필요(관리 주체: 시·군 또는 한국농어촌공사)" : "맞닿은 구거·하천 필지 없음 — 빗물을 어디로 뺄지 배수 계획 필요(주변 논 물길을 막지 않게)", "농어촌정비법·하천법", "연속지적도 이웃 필지");
+      var GC = D.guCheck;
+      if (GC && GC.err) V(G4, "f6", "구거 — 물이 흐르는 구거인지(객관 지표)", "수동확인필요", null, "구거 자료 조회 실패(" + GC.err + ") — 위성사진·현장으로 확인", "국유재산법·농어촌정비법", "토지특성·토지소유정보");
+      else if (GC && GC.length) {
+        var gin = GC.filter(function (g) { return g.inSite; }), gout = GC.filter(function (g) { return !g.inSite; });
+        var line = function (g) { var r = guScore(g); return "■ " + g.jibun + (g.inSite ? "(사업지 안" + (g.area ? " " + g.area.toLocaleString() + "㎡" : "") + ")" : "(바깥, " + (g.touchJ || []).join("·") + "와 맞닿음)") + (g.inSite ? " — 물길 가능성 " + r.lv + "(" + r.sc + "점): " : " — " + r.lv + ": ") + r.why.join(" · ") + " · 소유 " + r.own + " → " + r.act + ". " + r.how; };
+        var hi = gin.filter(function (g) { return guScore(g).lv === "높음"; }).length;
+        V(G4, "f6", "구거 — 물이 흐르는 구거인지(객관 지표)", gin.length ? (hi ? "주의(물길 " + hi + "곳 — 제외·관로)" : "주의(사업지 안 구거 " + gin.length + "곳)") : "주의(바깥 구거와 맞닿음)", null,
+          gin.concat(gout).map(line).join(" ") + " ※ [추정 규칙] 이용상황 물길 +2/아님 −2, 하천·유지 연결 +2, 구거 양쪽 연결 +2·한쪽 +1·없음 −1, 부지 안 저지대 +1 → 3점 이상 높음, 1~2 보통, 0 이하 낮음. 최종 판단은 위성사진·우기 현장 확인.", "국유재산법·농어촌정비법·공간정보관리법(지목)", "토지특성·토지소유정보·연속지적도·표고[추정]");
+      }
     }
     return { rows: rows, per: per, tot: tot, sum: sum, rep: rep, flt: (FLT && fltJ.length) ? { a: Math.round(fltA), j: fltJ, pct: fltPct } : null };
   }
@@ -814,5 +867,5 @@
     if (D0.forestNb) { D2.forestNb = {}; Object.keys(D0.forestNb).forEach(function (i) { if (ix[i] !== undefined) D2.forestNb[ix[i]] = D0.forestNb[i]; }); } D2.cells = cells; D2.site = { rings: site.map(cl), fullArea: D0.P.reduce(function (s, p) { return s + p.area; }, 0), area: P2.reduce(function (s, p) { return s + p.area; }, 0), dropped: D0.P.length - P2.length };
     return D2;
   }
-  window.Screen = { edgeFind: edgeFind, edgeParse: edgeParse, siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
+  window.Screen = { guScore: guScore, edgeFind: edgeFind, edgeParse: edgeParse, siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
 })();

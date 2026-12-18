@@ -58,6 +58,15 @@ var BFGeo=(function(){
     function pick(rx){var k=Object.keys(x).find(function(k){return rx.test(k)&&x[k]});return k?String(x[k]):""}
     return {year:x.stdrYear||"",road:pick(/roadSide.*Nm|road.*Nm/i),height:pick(/tpgrphHg.*Nm|Hg.*Nm/i),shape:pick(/tpgrphFrm.*Nm|Frm.*Nm/i),use:pick(/ladUse.*Nm|UseSittn.*Nm/i),raw:x};
   }
+  async function possession(pnu){ // 토지소유정보(소유구분·국가기관구분·공유인수). 응답 키 이름이 달라도 찾도록 느슨하게 처리
+    var p={key:getKey(),domain:domain(),pnu:pnu,format:"json",numOfRows:"100",pageNo:"1"},u="https://api.vworld.kr/ned/data/getPossessionAttr",r=null;
+    try{r=await (await fetch(u+"?"+new URLSearchParams(p).toString())).json()}catch(e){}
+    if(!r)try{r=await jsonp(u,p)}catch(e){}
+    var arr=null;(function find(o){if(arr||!o||typeof o!=="object")return;if(o.field){arr=Array.isArray(o.field)?o.field:[o.field];return}Object.keys(o).forEach(function(k){find(o[k])})})(r);
+    if(!arr||!arr.length)return null;
+    var x=arr[0];function pick(rx){var k=Object.keys(x).find(function(k){return rx.test(k)&&x[k]});return k?String(x[k]):""}
+    return {own:pick(/posesnSe.*Nm/i),inst:pick(/nationInstt.*Nm/i),cnt:pick(/cnrsPsnCo/i),chg:pick(/ownshipChgCause.*Nm/i),date:pick(/ownshipChgDe/i),raw:x};
+  }
   async function searchAddr(q,size){ // 지번 주소 후보(V-World 검색 API). [{addr,pnu,pt:[lon,lat]}]
     var p={service:"search",request:"search",version:"2.0",crs:"EPSG:4326",query:q,type:"address",category:"parcel",format:"json",errorformat:"json",size:String(size||10),page:"1",key:getKey(),domain:domain()},u="https://api.vworld.kr/req/search",r=null;
     try{r=await jsonp(u,p,10000)}catch(e){try{r=await (await fetch(u+"?"+new URLSearchParams(p).toString())).json()}catch(e2){throw e}}
@@ -346,5 +355,5 @@ var BFGeo=(function(){
     var level=flags.length?"문제":(warns.length||unk.length)?"주의":"양호";
     return {level:level,flags:flags,warns:warns,unk:unk,info:info};
   }
-  return {version:"2026-10-28-r (검토)",vwData:vwData,shiftAt:shiftAt,check:check,summarize:summarize,getKey:getKey,setKey:setKey,domain:domain,pnuVariants:pnuVariants,landChar:landChar,searchAddr:searchAddr,parcelAt:parcelAt,landPrice:landPrice,findParcel:findParcel,parseJibun:parseJibun,parseRoad:parseRoad,multiCount:multiCount,nedQuery:nedQuery,stale:stale,isSan:isSan,jibunInfo:jibunInfo,ls:ls,lsSet:lsSet};
+  return {version:"2026-10-28-r (검토)",vwData:vwData,shiftAt:shiftAt,check:check,summarize:summarize,getKey:getKey,setKey:setKey,domain:domain,pnuVariants:pnuVariants,landChar:landChar,possession:possession,searchAddr:searchAddr,parcelAt:parcelAt,landPrice:landPrice,findParcel:findParcel,parseJibun:parseJibun,parseRoad:parseRoad,multiCount:multiCount,nedQuery:nedQuery,stale:stale,isSan:isSan,jibunInfo:jibunInfo,ls:ls,lsSet:lsSet};
 })();
