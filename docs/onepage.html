@@ -50,6 +50,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
   function won(x){return x>=1e8?(Math.round(x/1e6)/100).toLocaleString()+"억원":Math.round(x/1e4).toLocaleString()+"만원"}
   var O=null;try{O=window.opener&&window.opener.__BRIEF?JSON.parse(JSON.stringify(window.opener.__BRIEF)):null}catch(e){}if(!O)try{O=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
   if(!O){$("pg").innerHTML="<div class='empty'>자료가 없습니다. 입지검토 화면에서 「📄 한 장 요약」을 눌러 다시 열어 주세요.</div>";return}
+  if(O.ordWarn)setTimeout(function(){try{var d=document.createElement("div");d.style.cssText="background:#c0392b;color:#fff;font-weight:700;padding:6px 10px;margin:0 0 6px;border-radius:4px;font-size:12px";d.textContent="⚠ 시·군 조례 경사 기준 미확인 — 경사 15° 이상 약 "+O.ordWarn.a.toLocaleString()+"㎡. 조례 확인 전에는 이 결과로 입찰·보고 금지";$("pg").insertBefore(d,$("pg").firstChild);if(typeof fit==="function")fit()}catch(_){}},0);
   var VIL=O.biz==="village",R={};(O.rows||[]).forEach(function(r){R[r.id]=r});
   var P=O.P||[],LY=O.lay;if(LY)LY.kwp=Math.round(LY.mods*LY.kw*1000)/1000;
   function kvv(k){var x=(O.kv||[]).filter(function(p){return p[0].indexOf(k)===0})[0];return x?x[1]:""}

@@ -14,7 +14,17 @@
   function ordFind(P) { var r = ordFind0(P); if (!r || !r.big) return r; var A = P.reduce(function (s, p) { return s + (p.area || 0); }, 0); if (A < r.big.area) return r;
     /* 개발면적이 크면 더 엄한 경사 기준(예: 하동군 5천㎡ 이상 17° 미만) */ return Object.assign({}, r, { deg: r.big.deg, rule: r.rule + " → 이 부지는 개발면적 약 " + Math.round(A).toLocaleString() + "㎡로 " + r.big.area.toLocaleString() + "㎡ 이상이라 " + r.big.deg + "도 미만 적용" }); }
   function ordFind0(P) { var R = window.SCREEN_RULES || {}; if (!P[0]) return null; var c = String(P[0].pnu || "").slice(0, 5); if (R.ordSlope && R.ordSlope[c]) return R.ordSlope[c];
-    var O = window.SCREEN_ORD; if (!O) return null; var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]]) return O.N[k[i]]; return null; }
+    var O = window.SCREEN_ORD; if (O) { var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]]) return O.N[k[i]]; }
+    var LV = window.SCREEN_ORD_LIVE; if (LV && LV[c] && LV[c].deg) return LV[c]; /* 표에 없으면 법제처 실시간 조회로 읽은 기준 */ return null; }
+  /* 조례 전문에서 개발행위 경사 기준 자동 추출: 일반 기준(경사도 N도 미만, 여럿이면 가장 엄한 값) + 큰 면적 기준(N제곱미터 이상이면 M도 미만) */
+  function ordParse(t) { t = String(t || "").replace(/\s+/g, " ");
+    var big = null, bspan = [], mb, reB = /(\d[\d,.]*)\s*(천|만)?\s*(?:제곱미터|㎡|m2|m²)\s*이상[^.。|]{0,40}?경사도?[^.。|\d]{0,12}(\d+(?:\.\d+)?)\s*(?:도|°)\s*(미만|이하)/g;
+    while ((mb = reB.exec(t))) { var a = parseFloat(mb[1].replace(/,/g, "")) * (mb[2] === "천" ? 1000 : mb[2] === "만" ? 10000 : 1), d = +mb[3]; if (a >= 500 && d > 0 && d <= 45 && (!big || d < big.deg)) big = { area: a, deg: d, txt: mb[0].trim() }; bspan.push([mb.index, mb.index + mb[0].length]); }
+    var g = [], mg, reG = /(?:평균\s*)?경사도?(?:가|는|를|이)?\s*(\d+(?:\.\d+)?)\s*(?:도|°)\s*(미만|이하)/g;
+    while ((mg = reG.exec(t))) { var at = mg.index; if (bspan.some(function (sp) { return at >= sp[0] && at < sp[1]; })) continue; var v = +mg[1]; if (v >= 5 && v <= 45) g.push({ deg: v, txt: t.slice(Math.max(0, at - 30), at + mg[0].length + 10).trim() }); }
+    if (!g.length) return big ? { big: big, none: true } : null;
+    g.sort(function (x, y) { return x.deg - y.deg; });
+    return { deg: g[0].deg, big: big, rule: "개발행위 경사 기준(자동 추출): “…" + g[0].txt + "…”" + (g.length > 1 ? " (경사 문구 " + g.length + "곳 중 가장 엄한 값)" : "") + (big ? " · 큰 면적 기준: “" + big.txt + "”" : "") }; }
   /* 조례 「부지 경계 ↔ 발전설비」 최소 이격(m) 자동 추출: 조례 발췌문에서 "부지 경계로부터 N미터 이상 이격/완충공간" 문구를 찾음(30m 이하만) */
   function edgeParse(t) { t = String(t || ""); var re = /(부지|부지의|부지\s)\s*경계(?:선)?\s*(?:로부터|에서|와|으로부터)[^.。|]{0,25}?(\d+(?:\.\d+)?)\s*(?:m|미터)\s*이상[^.。|]{0,12}?(이격|완충|떨어)/g, m, best = null;
     while ((m = re.exec(t))) { var v = +m[2]; if (v > 0 && v <= 30 && (!best || v > best.m)) best = { m: v, txt: m[0].trim() }; } return best; }
@@ -885,7 +895,9 @@
           gin.concat(gout).map(line).join(" ") + " ※ [추정 규칙] 이용상황 물길 +2/아님 −2 · 하천·유지 연결 +2, 구거 양쪽 +2·한쪽 +1·없음 −1 · 수치지형도(하천중심선·용수로)·하천망 표시 +3(건천 +1)/없음 −1 · 상류 집수면적 10ha↑ +2, 2~10ha +1, 0.5ha↓ −1(공개 표고 약 30m 기준) · 부지 안 저지대 +1 → 4점 이상 높음, 1~3 보통, 0 이하 낮음. 최종 판단은 위성사진·우기 현장 확인.", "국유재산법·농어촌정비법·공간정보관리법(지목)", "토지특성·토지소유정보·연속지적도·수치지형도·하천망·표고[추정]");
       }
     }
-    return { rows: rows, per: per, tot: tot, sum: sum, rep: rep, flt: (FLT && fltJ.length) ? { a: Math.round(fltA), j: fltJ, pct: fltPct } : null };
+    var stA = 0; D.cells.forEach(function (c) { if (c.s !== null && c.s >= 15) stA += P[c.p].cellA; });
+    var ordWarn = (!ordFind(P) && !(R.ordNone || {})[String((P[0] && P[0].pnu) || "").slice(0, 5)] && stA >= 100) ? { a: Math.round(stA) } : null;
+    return { ordWarn: ordWarn, rows: rows, per: per, tot: tot, sum: sum, rep: rep, flt: (FLT && fltJ.length) ? { a: Math.round(fltA), j: fltJ, pct: fltPct } : null };
   }
   function uniqA(a) { var s = {}; return a.filter(function (x) { if (!x || s[x]) return false; s[x] = 1; return true; }); }
   function area(P) { return P.reduce(function (s, p) { return s + p.area; }, 0); }
@@ -923,5 +935,5 @@
     if (D0.forestNb) { D2.forestNb = {}; Object.keys(D0.forestNb).forEach(function (i) { if (ix[i] !== undefined) D2.forestNb[ix[i]] = D0.forestNb[i]; }); } D2.cells = cells; D2.site = { rings: site.map(cl), fullArea: D0.P.reduce(function (s, p) { return s + p.area; }, 0), area: P2.reduce(function (s, p) { return s + p.area; }, 0), dropped: D0.P.length - P2.length };
     return D2;
   }
-  window.Screen = { guScore: guScore, edgeFind: edgeFind, edgeParse: edgeParse, siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
+  window.Screen = { ordParse: ordParse, guScore: guScore, edgeFind: edgeFind, edgeParse: edgeParse, siteView: siteView, run: run, judge: judge, parseInput: parseInput, tm5186: tm5186, ecoFetch: ecoFetch, demPrep: demPrep, elev: elev, forestGrid: forestGrid };
 })();
