@@ -11,7 +11,9 @@
   var PKS = [["서울", "서울"], ["부산", "부산"], ["대구", "대구"], ["인천", "인천"], ["광주", "광주"], ["대전", "대전"], ["울산", "울산"], ["세종", "세종"], ["경기", "경기"], ["강원", "강원"], ["충청북", "충북"], ["충북", "충북"], ["충청남", "충남"], ["충남", "충남"], ["전북", "전북"], ["전라북", "전북"], ["전라남", "전남"], ["전남", "전남"], ["경상북", "경북"], ["경북", "경북"], ["경상남", "경남"], ["경남", "경남"], ["제주", "제주"]];
   function pkOf(t) { t = String(t || ""); for (var i = 0; i < PKS.length; i++) if (t.indexOf(PKS[i][0]) === 0) return PKS[i][1]; return null; }
   function ordKey(P) { var t = String((P[0] && P[0].addr) || "").split(/\s+/), p = pkOf(t[0]); return p ? [p + " " + (t[1] || ""), p] : []; }
-  function ordFind(P) { var R = window.SCREEN_RULES || {}; if (!P[0]) return null; var c = String(P[0].pnu || "").slice(0, 5); if (R.ordSlope && R.ordSlope[c]) return R.ordSlope[c];
+  function ordFind(P) { var r = ordFind0(P); if (!r || !r.big) return r; var A = P.reduce(function (s, p) { return s + (p.area || 0); }, 0); if (A < r.big.area) return r;
+    /* 개발면적이 크면 더 엄한 경사 기준(예: 하동군 5천㎡ 이상 17° 미만) */ return Object.assign({}, r, { deg: r.big.deg, rule: r.rule + " → 이 부지는 개발면적 약 " + Math.round(A).toLocaleString() + "㎡로 " + r.big.area.toLocaleString() + "㎡ 이상이라 " + r.big.deg + "도 미만 적용" }); }
+  function ordFind0(P) { var R = window.SCREEN_RULES || {}; if (!P[0]) return null; var c = String(P[0].pnu || "").slice(0, 5); if (R.ordSlope && R.ordSlope[c]) return R.ordSlope[c];
     var O = window.SCREEN_ORD; if (!O) return null; var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]]) return O.N[k[i]]; return null; }
   /* 조례 「부지 경계 ↔ 발전설비」 최소 이격(m) 자동 추출: 조례 발췌문에서 "부지 경계로부터 N미터 이상 이격/완충공간" 문구를 찾음(30m 이하만) */
   function edgeParse(t) { t = String(t || ""); var re = /(부지|부지의|부지\s)\s*경계(?:선)?\s*(?:로부터|에서|와|으로부터)[^.。|]{0,25}?(\d+(?:\.\d+)?)\s*(?:m|미터)\s*이상[^.。|]{0,12}?(이격|완충|떨어)/g, m, best = null;
@@ -736,7 +738,9 @@
     D.infPart = infPart; var alsoL = {}; P.forEach(function (p, i) { if (infP[i] && legalI[i]) alsoL[legalI[i]] = (alsoL[legalI[i]] || []).concat([p.jibun]); });
     /* 소규모 환경영향평가 비대상(면적 기준)이면 환경청 협의가 없으므로 협의지침의 회피·신중 항목은 참고로만 보고 설치 가능 면적에서 빼지 않음(opt.seiaGate===false면 예전처럼 적용). 생태자연도 1등급은 보수적으로 계속 제외 */
     var GATE = opt && opt.seiaGate !== false && !urb && ratio < 1;
-    if (GATE) D.cells.forEach(function (c) { if (c.st === 1 && (c.cw === "k1" || c.cw === "k2" || c.cw === "kei2")) { c.st = 0; c.cw = null; } else if ((c.st === 2 || c.st === 3) && c.e !== "1") c.st = 0; });
+    if (GATE) D.cells.forEach(function (c) { if (c.st === 1 && (c.cw === "k1" || c.cw === "k2" || c.cw === "kei2")) { c.st = 0; c.cw = null; } else if ((c.st === 2 || c.st === 3) && c.e !== "1") c.st = 0;
+      /* 협의지침 항목을 되돌려도 시·군 조례 경사 기준은 그대로 적용: 기준을 모르거나 부지 평균이 기준 이상이면 15° 이상 땅은 신중(2026.12.18 하동 두곡리 오류 수정) */
+      if (c.st === 0 && !ordOK && c.e !== "1" && c.s !== null && c.s >= S.avoid) { c.st = 1; c.cw = "ord"; } });
     D.cells.forEach(function (c) { var r = null;
       if (infP[c.p]) r = infP[c.p];
       else if (legalI[c.p]) r = legalI[c.p];

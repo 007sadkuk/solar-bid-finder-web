@@ -176,10 +176,10 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="geo.js?v=20261218a"></script>
 <script src="screen-rules.js?v=20261217b"></script>
 <script src="birds.js?v=20261214a"></script>
-<script src="ordinance.js?v=20261119a"></script>
+<script src="ordinance.js?v=20261218a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script>/* 입지검토: 상세 모듈 배치 잠금 없음(항상 표시) — 초안·배치도 페이지는 ldet.js 그대로 */window.LDET={ok:function(){return true},onChange:function(){},lock:function(){},unlock:function(){},reset:function(){}};</script>
-<script src="screen.js?v=20261218c"></script>
+<script src="screen.js?v=20261218d"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -658,8 +658,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       if(t==null&&CFG.endpoint){try{var r2=await fetch(CFG.endpoint+"?action=law&path="+path+"&oc="+encodeURIComponent(oc)+"&"+qs);if(r2.ok)t=await r2.text()}catch(_){}}
       try{return t?JSON.parse(t):null}catch(_){return null}}
     function walk(o,f){if(o&&typeof o==="object"){f(o);Object.keys(o).forEach(function(k){walk(o[k],f)})}}
-    try{var hits=[];for(var qi=0,qs=[sg+" 도시계획 조례",sg+" 군계획 조례"];qi<qs.length&&!hits.length;qi++){var sj=await drf("lawSearch.do","target=ordin&display=20&query="+encodeURIComponent(qs[qi]));
-        walk(sj,function(o){var nm=o["자치법규명"];if(typeof nm==="string"&&nm.indexOf(sg)>=0&&/(도시|군)계획\s*조례$/.test(nm.replace(/\s+$/,"")))hits.push(o)})}
+    try{var hits=[];for(var qi=0,qs=[sg+" 도시계획 조례",sg+" 군계획 조례",sg+" 계획 조례"];qi<qs.length&&!hits.length;qi++){var sj=await drf("lawSearch.do","target=ordin&display=20&query="+encodeURIComponent(qs[qi]));
+        walk(sj,function(o){var nm=o["자치법규명"];if(typeof nm==="string"&&nm.indexOf(sg)>=0&&/(도시|군)?\s*계획\s*조례$/.test(nm.replace(/\s+$/,"")))hits.push(o)})}
       if(!hits.length)return;var h=hits[0],mst=h["자치법규일련번호"]||h.MST||h["자치법규ID"];if(!mst)return;
       var bj=await drf("lawService.do","target=ordin&"+(h["자치법규일련번호"]||h.MST?"MST=":"ID=")+encodeURIComponent(mst));if(!bj)return;
       var txt=[];walk(bj,function(o){Object.keys(o).forEach(function(k){if(typeof o[k]==="string")txt.push(o[k])})});
