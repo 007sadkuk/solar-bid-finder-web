@@ -29,10 +29,24 @@
       else if (gu.length >= 2) { sc += 2; why.push("양쪽으로 구거가 이어짐: " + lst + "(+2)"); }
       else if (gu.length === 1) { sc += 1; why.push("한쪽만 구거와 이어짐: " + lst + "(+1)"); }
       else { sc -= 1; why.push("이어진 물길 필지 없음 — 끊긴 구거 추정(−1)"); }
+      var mp = g.map || {}, hs = mp.hits || [];
+      if (hs.length) {
+        var ht = hs.map(function (h) { return h.k + (/건천/.test(h.t) ? "(건천)" : /유천/.test(h.t) ? "(유천)" : /세류/.test(h.t) ? "(세류)" : /농업/.test(h.t) ? "(농업용수로)" : ""); }), dry = hs.every(function (h) { return /건천/.test(h.t); });
+        if (dry) { sc += 1; why.push("국토지리정보원 지형도에 " + ht.join("·") + " 표시 — 평소엔 마른 물길(+1)"); }
+        else { sc += 3; why.push("국토지리정보원 지형도·수자원 하천망에 " + ht.join("·") + " 표시(+3)"); }
+      } else if ((mp.ok || []).length) { sc -= 1; why.push("지형도(" + mp.ok.join("·") + ")에 이 자리 물길 표시 없음(−1)"); }
+      else if ((mp.fail || []).length) why.push("지형도 물길 조회 실패: " + mp.fail.join(", ") + "(0)");
+      if (g.cat) {
+        var ha = g.cat.ha, em = g.cat.edge ? "(700m 밖에서도 흘러들 수 있어 실제는 더 클 수 있음)" : "";
+        if (ha >= 10) { sc += 2; why.push("표고로 계산한 상류 집수면적 약 " + ha + "ha" + em + " — 비 오면 물이 모이는 골짜기(+2)"); }
+        else if (ha >= 2) { sc += 1; why.push("상류 집수면적 약 " + ha + "ha" + em + "(+1)"); }
+        else if (ha < 0.5) { sc -= 1; why.push("상류 집수면적 약 " + ha + "ha — 모이는 물이 거의 없음(−1)"); }
+        else why.push("상류 집수면적 약 " + ha + "ha(0)");
+      } else if (g.catErr) why.push("집수면적 계산 실패(" + g.catErr + ")");
       if (g.low === true) { sc += 1; why.push("부지 안에서 낮은 쪽(하위 30%)에 있음 — 빗물이 모이는 자리(+1)"); }
       else if (g.low === false) why.push("부지 안 낮은 쪽은 아님(0)");
     }
-    var lv = sc >= 3 ? "높음" : sc >= 1 ? "보통" : "낮음";
+    var lv = sc >= 4 ? "높음" : sc >= 1 ? "보통" : "낮음";
     if (!g.inSite) lv = /하천|구거|유지|수로|저수|제방/.test(u) ? "물길(이용상황)" : u ? "기능 상실 추정" : "확인 필요";
     var o = g.own || {}, ow = o.own || "", own = ow ? ow + (o.inst ? "(" + o.inst + ")" : "") : "확인 불가";
     var how = /국유|국가/.test(ow) ? "국유 구거 — 기능이 없으면 용도폐지 후 매수, 쓰는 중이면 사용·점용허가 [확인 필요: 관리청]" :
@@ -346,6 +360,40 @@
 
     /* 구거 객관 지표: 사업지 안 구거 + 맞닿은 바깥 구거 — 이용상황(토지특성), 소유구분(토지소유정보), 이어진 물길, 부지 안 저지대 여부 */
     var guCheck = [];
+    /* 구거 객관 지표 ①: 국토지리정보원 수치지형도 물길(하천중심선·용수로) + 수자원 하천망 — 실제 위치 기준 */
+    var GL = [["LT_L_N3E0020000", "하천중심선"], ["LT_L_N3E0060000", "용수로"], ["LT_C_WKMSTRM", "하천망"]], wl = { ok: [], fail: [], f: [] };
+    if (P.some(function (p) { return p.jcode === "구"; })) {
+      var wq = await Promise.all(GL.map(function (L) { return Promise.race([BFGeo.vwData(L[0], { geomFilter: "BOX(" + pad(Breal, 40).join(",") + ")", size: "300" }), new Promise(function (_, rej) { setTimeout(function () { rej(new Error("시간 초과")); }, 15000); })]).then(function (q) { return { L: L, q: q }; }).catch(function (e) { return { L: L, err: e.message }; }); }));
+      wq.forEach(function (r) {
+        if (r.err || !r.q || (r.q.status !== "OK" && r.q.status !== "NOT_FOUND")) { wl.fail.push(r.L[1] + "(" + (r.err || (r.q && (r.q.error || r.q.status)) || "응답 없음") + ")"); return; }
+        wl.ok.push(r.L[1]);
+        (r.q.features || []).forEach(function (f) { var G = f.geometry || {}, pr = f.properties || {}, ls = G.type === "LineString" ? [G.coordinates] : G.type === "MultiLineString" ? G.coordinates : polys(G);
+          var t = Object.keys(pr).map(function (k) { return pr[k]; }).filter(function (v) { return v !== null && v !== undefined && v !== ""; }).join(" ");
+          wl.f.push({ k: r.L[1], ls: ls, poly: /Polygon/.test(G.type || ""), t: t }); });
+      });
+    }
+    /* 구거 객관 지표 ②: 표고로 흐름 누적(D8) — 구거 자리로 모이는 상류 집수면적 */
+    async function flowAcc(Bw, st) {
+      await demPrep(Bw).catch(function () {});
+      var nx = Math.ceil((Bw[2] - Bw[0]) * kx / st), ny = Math.ceil((Bw[3] - Bw[1]) * ky / st), N = nx * ny, z = new Float64Array(N), hi = -1e9;
+      for (var iy = 0; iy < ny; iy++) for (var ix = 0; ix < nx; ix++) { var v = elev(Bw[0] + (ix + 0.5) * st / kx, Bw[3] - (iy + 0.5) * st / ky); z[iy * nx + ix] = isFinite(v) ? v : NaN; if (isFinite(v) && v > hi) hi = v; }
+      var bad = 0; for (var i0 = 0; i0 < N; i0++) if (!isFinite(z[i0])) { z[i0] = hi; bad++; }
+      if (bad > N * 0.3) throw new Error("표고 타일 부족");
+      var H = [], key = new Float64Array(N), done = new Uint8Array(N), ord = [];
+      function push(i) { H.push(i); var c = H.length - 1; while (c > 0) { var p2 = (c - 1) >> 1; if (key[H[p2]] <= key[H[c]]) break; var t = H[p2]; H[p2] = H[c]; H[c] = t; c = p2; } }
+      function pop() { var top = H[0], last = H.pop(); if (H.length) { H[0] = last; var c = 0; for (;;) { var l = 2 * c + 1, r2 = l + 1, m = c; if (l < H.length && key[H[l]] < key[H[m]]) m = l; if (r2 < H.length && key[H[r2]] < key[H[m]]) m = r2; if (m === c) break; var t = H[m]; H[m] = H[c]; H[c] = t; c = m; } } return top; }
+      for (var e = 0; e < N; e++) { var ex = e % nx, ey = (e / nx) | 0; if (ex === 0 || ey === 0 || ex === nx - 1 || ey === ny - 1) { key[e] = z[e]; done[e] = 1; push(e); } }
+      var rec = new Int32Array(N).fill(-1);
+      while (H.length) { var c0 = pop(); ord.push(c0); var cx = c0 % nx, cy = (c0 / nx) | 0;
+        for (var dy2 = -1; dy2 <= 1; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) { if (!dx2 && !dy2) continue; var xx = cx + dx2, yy = cy + dy2; if (xx < 0 || yy < 0 || xx >= nx || yy >= ny) continue; var n2 = yy * nx + xx; if (done[n2]) continue; done[n2] = 1; key[n2] = Math.max(z[n2], key[c0] + 1e-4); rec[n2] = c0; push(n2); } }
+      var acc = new Float64Array(N).fill(1), eac = new Float64Array(N), edge = new Uint8Array(N);
+      for (var e2 = 0; e2 < N; e2++) { var ex2 = e2 % nx, ey2 = (e2 / nx) | 0; if (ex2 === 1 || ey2 === 1 || ex2 === nx - 2 || ey2 === ny - 2) eac[e2] = 1; } /* 가장자리 바로 안쪽 칸: 여기서 흘러들면 창 밖 상류가 더 있을 수 있음 */
+      for (var k2 = ord.length - 1; k2 >= 0; k2--) { var c1 = ord[k2], r1 = rec[c1]; if (r1 >= 0) { acc[r1] += acc[c1]; eac[r1] += eac[c1]; } }
+      for (var e3 = 0; e3 < N; e3++) edge[e3] = eac[e3] >= 5 ? 1 : 0; /* 창(700m) 가장자리 칸이 5개 이상 흘러들면 실제 집수면적은 더 클 수 있음 */
+      return { nx: nx, ny: ny, acc: acc, edge: edge, Bw: Bw, st: st };
+    }
+    var FA = null, faErr = null;
+    if (P.some(function (p) { return p.jcode === "구"; })) { try { FA = await flowAcc(pad(Breal, 700), 10); } catch (e) { faErr = e.message; } }
     try {
       var wAll = {}; waterNb.forEach(function (w) { if (!wAll[w.pnu]) wAll[w.pnu] = w; });
       var inGu = []; P.forEach(function (p, i) { if (p.jcode === "구") inGu.push(i); });
@@ -358,7 +406,11 @@
         var conn = waterNb.filter(function (w) { return w.touch.indexOf(i) >= 0; }).map(function (w) { return { j: w.jibun, c: w.code, n: w.name }; });
         P.forEach(function (q, j) { if (j === i || !/^(구|천|유)$/.test(q.jcode)) return; var L = q.rings.reduce(function (s2, o) { return s2 + shared(o.r, P[i].rings.map(function (x) { return x.r; })); }, 0); if (L > 0.5) conn.push({ j: q.jibun, c: q.jcode, n: q.jimok, inside: true }); });
         var ce = cells.filter(function (c) { return c.p === i && c.el !== null && c.el !== undefined; }), me = ce.length ? ce.reduce(function (s2, c) { return s2 + c.el; }, 0) / ce.length : null;
-        guCheck.push({ jibun: P[i].jibun, inSite: true, area: Math.round(P[i].area), use: (P[i].lc && P[i].lc.use) || "", own: own[k], conn: conn, low: (me !== null && q30 !== null) ? me <= q30 : null });
+        var RR2 = P[i].rings.map(function (o) { return o.r.map(function (v) { return [v[0] + dx, v[1] + dy]; }); }), hits = [];
+        wl.f.forEach(function (f) { var hit = f.ls.some(function (l) { if (f.poly && RR2.some(function (r) { return r.some(function (v) { return pip(v, l); }); })) return true; return l.some(function (v) { return RR2.some(function (r) { return pip(v, r) || ringDist(v, r, kx, ky) < 3; }); }) || RR2.some(function (r) { return r.some(function (v) { for (var a = 0; a < l.length - 1; a++) if (segDist(v, l[a], l[a + 1], kx, ky) < 3) return true; return false; }); }); }); if (hit) hits.push({ k: f.k, t: f.t }); });
+        var cat = null;
+        if (FA) { var best = 0, bedge = 0; for (var gy = 0; gy < FA.ny; gy++) for (var gx = 0; gx < FA.nx; gx++) { var q2 = [FA.Bw[0] + (gx + 0.5) * FA.st / kx, FA.Bw[3] - (gy + 0.5) * FA.st / ky]; if (!RR2.some(function (r) { return pip(q2, r) || ringDist(q2, r, kx, ky) < 10; })) continue; var a2 = FA.acc[gy * FA.nx + gx]; if (a2 > best) { best = a2; bedge = FA.edge[gy * FA.nx + gx]; } } cat = { ha: Math.round(best * FA.st * FA.st / 1e3) / 10, edge: !!bedge }; }
+        guCheck.push({ jibun: P[i].jibun, inSite: true, area: Math.round(P[i].area), use: (P[i].lc && P[i].lc.use) || "", own: own[k], conn: conn, low: (me !== null && q30 !== null) ? me <= q30 : null, map: { ok: wl.ok, fail: wl.fail, hits: hits }, cat: cat, catErr: faErr });
       });
       outGu.forEach(function (w, k) { guCheck.push({ jibun: w.jibun, inSite: false, use: (olc[k] && olc[k].use) || "", own: own[inGu.length + k], conn: [], touchJ: w.touch.map(function (i) { return P[i].jibun; }) }); });
     } catch (e) { guCheck = { err: e.message }; }
@@ -826,7 +878,7 @@
         var line = function (g) { var r = guScore(g); return "■ " + g.jibun + (g.inSite ? "(사업지 안" + (g.area ? " " + g.area.toLocaleString() + "㎡" : "") + ")" : "(바깥, " + (g.touchJ || []).join("·") + "와 맞닿음)") + (g.inSite ? " — 물길 가능성 " + r.lv + "(" + r.sc + "점): " : " — " + r.lv + ": ") + r.why.join(" · ") + " · 소유 " + r.own + " → " + r.act + ". " + r.how; };
         var hi = gin.filter(function (g) { return guScore(g).lv === "높음"; }).length;
         V(G4, "f6", "구거 — 물이 흐르는 구거인지(객관 지표)", gin.length ? (hi ? "주의(물길 " + hi + "곳 — 제외·관로)" : "주의(사업지 안 구거 " + gin.length + "곳)") : "주의(바깥 구거와 맞닿음)", null,
-          gin.concat(gout).map(line).join(" ") + " ※ [추정 규칙] 이용상황 물길 +2/아님 −2, 하천·유지 연결 +2, 구거 양쪽 연결 +2·한쪽 +1·없음 −1, 부지 안 저지대 +1 → 3점 이상 높음, 1~2 보통, 0 이하 낮음. 최종 판단은 위성사진·우기 현장 확인.", "국유재산법·농어촌정비법·공간정보관리법(지목)", "토지특성·토지소유정보·연속지적도·표고[추정]");
+          gin.concat(gout).map(line).join(" ") + " ※ [추정 규칙] 이용상황 물길 +2/아님 −2 · 하천·유지 연결 +2, 구거 양쪽 +2·한쪽 +1·없음 −1 · 수치지형도(하천중심선·용수로)·하천망 표시 +3(건천 +1)/없음 −1 · 상류 집수면적 10ha↑ +2, 2~10ha +1, 0.5ha↓ −1(공개 표고 약 30m 기준) · 부지 안 저지대 +1 → 4점 이상 높음, 1~3 보통, 0 이하 낮음. 최종 판단은 위성사진·우기 현장 확인.", "국유재산법·농어촌정비법·공간정보관리법(지목)", "토지특성·토지소유정보·연속지적도·수치지형도·하천망·표고[추정]");
       }
     }
     return { rows: rows, per: per, tot: tot, sum: sum, rep: rep, flt: (FLT && fltJ.length) ? { a: Math.round(fltA), j: fltJ, pct: fltPct } : null };
