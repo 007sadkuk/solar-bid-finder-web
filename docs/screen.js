@@ -402,7 +402,7 @@
       for (var e2 = 0; e2 < N; e2++) { var ex2 = e2 % nx, ey2 = (e2 / nx) | 0; if (ex2 === 1 || ey2 === 1 || ex2 === nx - 2 || ey2 === ny - 2) eac[e2] = 1; } /* 가장자리 바로 안쪽 칸: 여기서 흘러들면 창 밖 상류가 더 있을 수 있음 */
       for (var k2 = ord.length - 1; k2 >= 0; k2--) { var c1 = ord[k2], r1 = rec[c1]; if (r1 >= 0) { acc[r1] += acc[c1]; eac[r1] += eac[c1]; } }
       for (var e3 = 0; e3 < N; e3++) edge[e3] = eac[e3] >= 5 ? 1 : 0; /* 창(700m) 가장자리 칸이 5개 이상 흘러들면 실제 집수면적은 더 클 수 있음 */
-      return { nx: nx, ny: ny, acc: acc, edge: edge, Bw: Bw, st: st };
+      return { nx: nx, ny: ny, acc: acc, edge: edge, Bw: Bw, st: st, rec: rec, z: z, key: key };
     }
     var FA = null, faErr = null;
     if (P.some(function (p) { return p.jcode === "구"; })) { try { FA = await flowAcc(pad(Breal, 700), 10); } catch (e) { faErr = e.message; } }
@@ -426,6 +426,36 @@
       });
       outGu.forEach(function (w, k) { guCheck.push({ jibun: w.jibun, inSite: false, use: (olc[k] && olc[k].use) || "", own: own[inGu.length + k], conn: [], touchJ: w.touch.map(function (i) { return P[i].jibun; }) }); });
     } catch (e) { guCheck = { err: e.message }; }
+    // 배수 경로(지형 추정, 공개 표고 약 30m) — 집수구역별 유출점과 하류 경로. 방류 가능 여부는 확정하지 않음(08 판정은 확인 기록으로만 올림)
+    var drain = null;
+    try {
+      var F2 = FA || await flowAcc(pad(Breal, 700), 10), nx2 = F2.nx, ny2 = F2.ny, st2 = F2.st, Bw2 = F2.Bw;
+      var cxy = function (g) { return [Bw2[0] + ((g % nx2) + 0.5) * st2 / kx, Bw2[3] - (((g / nx2) | 0) + 0.5) * st2 / ky]; };
+      var RRs = []; P.forEach(function (p) { p.rings.forEach(function (o) { RRs.push(o.r.map(function (v) { return [v[0] + dx, v[1] + dy]; })); }); });
+      var inS = new Uint8Array(nx2 * ny2), nIn = 0;
+      for (var g0 = 0; g0 < nx2 * ny2; g0++) { var q0 = cxy(g0); if (q0[0] < Breal[0] - 0.0005 || q0[0] > Breal[2] + 0.0005 || q0[1] < Breal[1] - 0.0005 || q0[1] > Breal[3] + 0.0005) continue; if (RRs.some(function (r) { return pip(q0, r); })) { inS[g0] = 1; nIn++; } }
+      var ex = {}, exitOf = function (g) { var k = 0; while (g >= 0 && inS[g] && k++ < 500) g = F2.rec[g]; return g; };
+      for (var g1 = 0; g1 < nx2 * ny2; g1++) if (inS[g1]) { var e1 = exitOf(g1); var kk = String(e1); ex[kk] = (ex[kk] || 0) + 1; }
+      var outs = Object.keys(ex).map(function (k) { return { g: +k, n: ex[k] }; }).filter(function (o) { return o.g >= 0 && o.n / Math.max(1, nIn) >= 0.05; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 4);
+      outs.forEach(function (o) { var path = [o.g], g = o.g, pit = false; for (var k = 0; k < 80; k++) { var n2 = F2.rec[g]; if (n2 < 0) { o.end = "edge"; break; } if (F2.key[n2] > F2.z[n2] + 0.3) pit = true; path.push(n2); g = n2; } if (!o.end) o.end = "limit"; o.path = path; o.pit = pit; });
+      var bb = null; outs.forEach(function (o) { o.path.forEach(function (g) { var q = cxy(g); q = [q[0] - dx, q[1] - dy]; bb = bb ? [Math.min(bb[0], q[0]), Math.min(bb[1], q[1]), Math.max(bb[2], q[0]), Math.max(bb[3], q[1])] : [q[0], q[1], q[0], q[1]]; }); });
+      var pf = bb ? await allFeatures("LP_PA_CBND_BUBUN", pad(bb, 15), 4).catch(function () { return null; }) : [];
+      var pl = (pf || []).map(function (f) { var pr = f.properties || {}, gm = f.geometry || {}, rs = []; (gm.type === "MultiPolygon" ? gm.coordinates : gm.type === "Polygon" ? [gm.coordinates] : []).forEach(function (pg) { rs.push(pg[0]); }); var ji = BFGeo.jibunInfo(pr.jibun); return { j: String(pr.jibun || "").replace(/\s*\S$/, "").trim(), code: ji.code, pnu: String(pr.pnu || ""), rs: rs }; });
+      var mine2 = {}; P.forEach(function (p) { mine2[String(p.pnu)] = 1; });
+      var wlD = (wl.f || []).slice(), wlE = [];
+      if (bb) { var bS = pad([bb[0] + dx, bb[1] + dy, bb[2] + dx, bb[3] + dy], 20); var wq2 = await Promise.all(GL.map(function (L) { return Promise.race([BFGeo.vwData(L[0], { geomFilter: "BOX(" + bS.join(",") + ")", size: "300" }), new Promise(function (_, rej) { setTimeout(function () { rej(new Error("시간 초과")); }, 15000); })]).then(function (q) { return { L: L, q: q }; }).catch(function (e) { return { L: L, err: e.message }; }); }));
+        wq2.forEach(function (r) { if (r.err || !r.q || (r.q.status !== "OK" && r.q.status !== "NOT_FOUND")) { wlE.push(r.L[1]); return; } (r.q.features || []).forEach(function (f) { var G = f.geometry || {}, ls = G.type === "LineString" ? [G.coordinates] : G.type === "MultiLineString" ? G.coordinates : polys(G); wlD.push({ k: r.L[1], ls: ls }); }); }); }
+      outs.forEach(function (o) { var roads = [], others = {}, water = null, wln = null, len = 0;
+        for (var k = 0; k < o.path.length; k++) { var q = cxy(o.path[k]), qc = [q[0] - dx, q[1] - dy]; len = k * st2;
+          var hitL = wlD.filter(function (f) { return f.ls.some(function (l) { for (var a = 0; a < l.length - 1; a++) if (segDist(q, l[a], l[a + 1], kx, ky) < 8) return true; return false; }); })[0];
+          if (hitL) { wln = { name: hitL.k || "하천·용수로", d: len }; }
+          var par = pl.filter(function (x) { return x.rs.some(function (r) { return pip(qc, r); }); })[0];
+          if (par && !mine2[par.pnu]) { if (/^(구|천|유)$/.test(par.code)) { water = { j: par.j, code: par.code, d: len }; } else if (par.code === "도" || par.code === "철") { if (roads.indexOf(par.j) < 0) roads.push(par.j); } else others[par.j] = 1; }
+          if (water || wln) break; }
+        var q1 = cxy(o.g); o.pt = [q1[0] - dx, q1[1] - dy]; o.share = Math.round(o.n / Math.max(1, nIn) * 100); o.water = water; o.wl = wln; o.roads = roads.slice(0, 4); o.others = Object.keys(others).length; o.len = len; o.cov = pf !== null; delete o.path; delete o.g; });
+      drain = { outs: outs, nIn: nIn, wlFail: wlE, parcelErr: pf === null };
+    } catch (e) { drain = { err: e.message }; }
+    D.drain = drain;
     var grid = await gridP;
     // 정맥(9정맥 종주코스 선형) — 실제 위치 기준 최단거리
     var ridge = null;
@@ -716,6 +746,12 @@
     var agpI = uniq((ned["농업보호구역"] || []).filter(function (y) { return y.c === "1" || y.c === "2"; }).map(function (y) { return String(y.i); })).map(Number), agpA = agpI.reduce(function (s2, i) { return s2 + (P[i].area || 0); }, 0), agpP = (ned["농업보호구역"] || []).some(function (y) { return y.c === "2"; });
     D.agp = agpI.length ? { a: agpA, part: agpP, all: agpI.length === P.length && !agpP, over: agpA >= 10000, j: agpI.map(function (i) { return P[i].jibun; }) } : null;
     if (agpI.length) V(G3, "agp", "농업보호구역 안 태양광 부지 면적(1만㎡ 미만만 허용)", agpA >= 10000 ? "회피(면적 초과)" : "해당없음(1만㎡ 미만)", null, "농업보호구역 걸친 필지 " + agpI.map(function (i) { return P[i].jibun; }).join(", ") + " 합계 " + Math.round(agpA).toLocaleString() + "㎡" + (agpP ? "(일부 걸침 필지도 전체 면적으로 본 보수값 — 실제 보호구역 안 면적은 토지이음 도면으로 확인)" : "") + (agpA >= 10000 ? " → 1만㎡ 이상이라 현 사업 경계로는 설치 불가. 최소 " + Math.ceil(agpA - 9999).toLocaleString() + "㎡를 사업부지 밖으로 빼야 함(모듈만 비워 둔 면적은 빠지지 않음)" : " → 기준 충족"), "농지법 시행령 제30조제1항제3호(태양에너지 발전설비로서 농업보호구역 안의 부지 면적이 1만㎡ 미만인 것)", luSrc);
+    (function () { var dr = D.drain; if (!dr) return; if (dr.err) { V(G3, "dr", "배수 경로(지형 추정) — 집수구역별 유출점·하류", "수동확인필요", null, "계산 실패(" + dr.err + ") — 현장에서 방류처 확인", "개발행위허가 기준(배수), 농어촌정비법 제23조·하천법 제33조(점용)", "공개 표고(약 30m)·연속지적도·수치지형도[추정]"); return; }
+      var L = dr.outs.map(function (o, k) { var w = o.water ? "방류처 후보: " + o.water.j + "(" + ({ 구: "구거", 천: "하천", 유: "유지" })[o.water.code] + ") 약 " + o.water.d + "m" : o.wl ? "방류처 후보: " + o.wl.name + " 약 " + o.wl.d + "m" : "방류처 후보 못 찾음(" + (o.end === "edge" ? "계산 범위 끝" : "약 " + o.len + "m까지") + ")";
+        return "유출점 " + (k + 1) + "(부지의 약 " + o.share + "%) → " + w + (o.roads.length ? " · 도로 횡단 " + o.roads.join(", ") + "(암거·횡단관 확인)" : "") + (o.others ? " · 타인 토지 " + o.others + "필지 경유" : "") + (o.pit ? " · 웅덩이·역경사 구간 있음(경로 단절 가능)" : ""); });
+      var any = dr.outs.some(function (o) { return o.water || o.wl; });
+      V(G3, "dr", "배수 경로(지형 추정) — 집수구역별 유출점·하류", dr.outs.length ? (any ? "주의(방류처 후보 발견 — 확인 필요)" : "주의(방류처 후보 없음 — 확인 필요)") : "수동확인필요", null,
+        (L.length ? L.join(" / ") : "유출점을 찾지 못함") + (dr.parcelErr ? " · 하류 지적 조회 실패" : "") + (dr.wlFail && dr.wlFail.length ? " · 조회 실패: " + dr.wlFail.join(", ") : "") + " — 지도 추정이며 실제 방류 경로·통수능력·사용 가능성은 현장·관리청 확인 전까지 미확인. 연결이 끊겨도 불가로 단정하지 않음", "개발행위허가 기준(배수), 농어촌정비법 제23조·하천법 제33조(점용)", "공개 표고(약 30m) D8 흐름·연속지적도·수치지형도(하천중심선·용수로)·하천망[추정]"); })();
     (R.groups || []).forEach(function (g) { if (g.k === "ref") return; var x = GRP[g.k];
       V(G3, "z_" + g.k, g.label, x ? "주의(확인 필요)" : "해당없음", null, x ? x.l.join(" · ") + " — " + g.act : "해당 없음" + nedNote, "토지이용계획(지역·지구 이름 기준)", luSrc); });
     V(G3, "z_unk", "분류 안 된 지역·지구(도구 기준표에 없는 이름)", zunk.length ? "주의(확인 필요)" : "해당없음", null, zunk.length ? zunk.join(" · ") + " — 도구가 아직 판단 기준을 갖고 있지 않은 이름입니다. 태양광 제한 여부를 시군에 확인하세요" : "없음 — 토지이용계획의 모든 이름을 분류했습니다" + nedNote, "토지이용계획", luSrc);
@@ -862,7 +898,8 @@
     if (ordS && ordS.setbackOrd && !village) cond.push(ordS.name + " 조례 이격 기준(원문): " + ordS.setbackOrd + " — 재생에너지법 제27조의3·시행령 제27조의3(시행 2026.11.17, 법제처 원문 확인): 태양광은 주거지 이격만 둘 수 있고(조례로 최대 200m, 그 거리 안 주택이 조례 호수(최소 5호) 미만이면 미적용), 도로 이격은 둘 수 없음. 예외 지역(국가유산 보존지역·보호구역, 생태·경관보전지역, 관광지·관광단지, 자연취락지구)은 조례 그대로. 조례가 아직 개정 전이면 허가부서가 어느 기준을 쓰는지 확인");
     if (steepFarm >= 1 && !ordOK) cond.push("경사 15° 이상인 땅 " + Math.round(steepFarm).toLocaleString() + "㎡: 환경청 회피 대상은 아니지만 시·군 조례의 개발행위허가 경사 기준(시군마다 다름)을 확인하기 전까지 신중검토로 분류 — 시·군 허가부서에 기준 경사도 확인");
     var cauBy = { k1: 0, k2: 0, kei2: 0, ord: 0 }; D.cells.forEach(function (c) { if (!c.no && c.st === 1 && c.cw && cauBy[c.cw] !== undefined) cauBy[c.cw] += P[c.p].cellA; });
-    var sum = { bird: birdHit ? birdHit[0] : null, seiaGate: GATE, restM: wmean(D.cells.filter(function (c) { return !c.no && c.s !== null; })), userCut: Math.round(cutA), carve: carve, dis: disInfo, whyAlso: Object.keys(alsoL).map(function (k) { return k + " (" + alsoL[k].join(", ") + ")"; }), cau: Math.round(cauA), cauBy: { k1: Math.round(cauBy.k1), k2: Math.round(cauBy.k2), ord: Math.round(cauBy.ord), kei2: Math.round(cauBy.kei2) }, steepAll: Math.round(steepAll), steepLeft: Math.round(steepFarm), steepLeftBins: sfb.map(Math.round), ord: ordS ? { name: ordS.name, deg: ordS.deg, src: ordS.src, rule: ordS.rule, jichim: ordS.jichim, setbackOrd: ordS.setbackOrd, mean: siteM, ok: ordOK, over: Math.round(ordOver) } : null, conf: cf, grid: gridTxt, verdict: verdict, verdict0: verdict0, ecoErr: ecoOK ? null : (D.eco.err || "조회 실패"), zgErr: zgFail ? D.zgErr : null, total: total, ok: ok, no: Math.round(noA), why: Object.keys(why).sort(function (a, b) { return why[b] - why[a]; }).map(function (k) { return [k, Math.round(why[k])]; }), cond: cond, field: field, est: est };
+    var unkA = 0; D.cells.forEach(function (c) { if (c.st === 3) unkA += (D.P[c.p] && D.P[c.p].cellA) || 0; });
+    var sum = { unk: Math.round(unkA), bird: birdHit ? birdHit[0] : null, seiaGate: GATE, restM: wmean(D.cells.filter(function (c) { return !c.no && c.s !== null; })), userCut: Math.round(cutA), carve: carve, dis: disInfo, whyAlso: Object.keys(alsoL).map(function (k) { return k + " (" + alsoL[k].join(", ") + ")"; }), cau: Math.round(cauA), cauBy: { k1: Math.round(cauBy.k1), k2: Math.round(cauBy.k2), ord: Math.round(cauBy.ord), kei2: Math.round(cauBy.kei2) }, steepAll: Math.round(steepAll), steepLeft: Math.round(steepFarm), steepLeftBins: sfb.map(Math.round), ord: ordS ? { name: ordS.name, deg: ordS.deg, src: ordS.src, rule: ordS.rule, jichim: ordS.jichim, setbackOrd: ordS.setbackOrd, mean: siteM, ok: ordOK, over: Math.round(ordOver) } : null, conf: cf, grid: gridTxt, verdict: verdict, verdict0: verdict0, ecoErr: ecoOK ? null : (D.eco.err || "조회 실패"), zgErr: zgFail ? D.zgErr : null, total: total, ok: ok, no: Math.round(noA), why: Object.keys(why).sort(function (a, b) { return why[b] - why[a]; }).map(function (k) { return [k, Math.round(why[k])]; }), cond: cond, field: field, est: est };
     var kA = [0, 0, 0, 0, 0], kN = 0; D.cells.forEach(function (c) { var a = P[c.p].cellA; if (c.kg) kA[c.kg - 1] += a; else kN += a; });
     rep.kei = D.kei && D.kei.ok ? { a: kA.map(Math.round), none: Math.round(kN) } : null;
     sum.slope = rep.slope;
