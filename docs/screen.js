@@ -714,7 +714,7 @@
     D.zoneGroups = GRP; D.zoneUnk = zunk;
     // 농업보호구역 안 태양광은 부지 1만㎡ 미만만 허용(농지법 시행령 제30조제1항제3호) — 걸친 필지 면적 합(일부 걸침도 필지 전체로 보는 보수값)
     var agpI = uniq((ned["농업보호구역"] || []).filter(function (y) { return y.c === "1" || y.c === "2"; }).map(function (y) { return String(y.i); })).map(Number), agpA = agpI.reduce(function (s2, i) { return s2 + (P[i].area || 0); }, 0), agpP = (ned["농업보호구역"] || []).some(function (y) { return y.c === "2"; });
-    D.agp = agpI.length ? { a: agpA, part: agpP, over: agpA >= 10000, j: agpI.map(function (i) { return P[i].jibun; }) } : null;
+    D.agp = agpI.length ? { a: agpA, part: agpP, all: agpI.length === P.length && !agpP, over: agpA >= 10000, j: agpI.map(function (i) { return P[i].jibun; }) } : null;
     if (agpI.length) V(G3, "agp", "농업보호구역 안 태양광 부지 면적(1만㎡ 미만만 허용)", agpA >= 10000 ? "회피(면적 초과)" : "해당없음(1만㎡ 미만)", null, "농업보호구역 걸친 필지 " + agpI.map(function (i) { return P[i].jibun; }).join(", ") + " 합계 " + Math.round(agpA).toLocaleString() + "㎡" + (agpP ? "(일부 걸침 필지도 전체 면적으로 본 보수값 — 실제 보호구역 안 면적은 토지이음 도면으로 확인)" : "") + (agpA >= 10000 ? " → 1만㎡ 이상이라 현 사업 경계로는 설치 불가. 최소 " + Math.ceil(agpA - 9999).toLocaleString() + "㎡를 사업부지 밖으로 빼야 함(모듈만 비워 둔 면적은 빠지지 않음)" : " → 기준 충족"), "농지법 시행령 제30조제1항제3호(태양에너지 발전설비로서 농업보호구역 안의 부지 면적이 1만㎡ 미만인 것)", luSrc);
     (R.groups || []).forEach(function (g) { if (g.k === "ref") return; var x = GRP[g.k];
       V(G3, "z_" + g.k, g.label, x ? "주의(확인 필요)" : "해당없음", null, x ? x.l.join(" · ") + " — " + g.act : "해당 없음" + nedNote, "토지이용계획(지역·지구 이름 기준)", luSrc); });
