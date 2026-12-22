@@ -50,6 +50,9 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
   function won(x){return x>=1e8?(Math.round(x/1e6)/100).toLocaleString()+"억원":Math.round(x/1e4).toLocaleString()+"만원"}
   var O=null;try{O=window.opener&&window.opener.__BRIEF?JSON.parse(JSON.stringify(window.opener.__BRIEF)):null}catch(e){}if(!O)try{O=JSON.parse(localStorage.getItem("scr_brief")||"null")}catch(e){}
   if(!O){$("pg").innerHTML="<div class='empty'>자료가 없습니다. 입지검토 화면에서 「📄 한 장 요약」을 눌러 다시 열어 주세요.</div>";return}
+  /* 음영 계산(10~20초)이 끝나기 전에 열린 경우: 입지검토 창의 계산이 끝날 때까지 기다렸다가 그 값으로 다시 그림(최대 40초) */
+  if(!O.sun)try{var OP=window.opener;if(OP&&!OP.closed){var t0=Date.now(),tw=setInterval(function(){try{var ss=OP.SUNSUM;if(ss&&OP.__BRIEF){clearInterval(tw);OP.__BRIEF.sun=ss;location.reload();return}}catch(_){}var bn=document.getElementById("sunWait");if(Date.now()-t0>40000){clearInterval(tw);if(bn)bn.textContent="음영 계산 결과를 받지 못했습니다 — 입지검토의 「☀ 발전 조건」 표가 나온 뒤 한 장 요약을 다시 열어 주세요"}},1000);
+    var stb=document.querySelector(".bar .st");if(stb){stb.id="sunWait";stb.style.color="#7a5200";stb.style.fontWeight="700";stb.textContent="☀ 음영 계산 중 — 끝나면 09 일사·음영을 넣어 자동으로 다시 그립니다"}}}catch(_){}
   if(O.ordWarn)setTimeout(function(){try{var d=document.createElement("div");d.style.cssText="background:#c0392b;color:#fff;font-weight:700;padding:6px 10px;margin:0 0 6px;border-radius:4px;font-size:12px";d.textContent="⚠ 시·군 조례 경사 기준 미확인 — 경사 15° 이상 약 "+O.ordWarn.a.toLocaleString()+"㎡. 조례 확인 전에는 이 결과로 입찰·보고 금지";$("pg").insertBefore(d,$("pg").firstChild);if(typeof fit==="function")fit()}catch(_){}},0);
   var VIL=O.biz==="village",R={};(O.rows||[]).forEach(function(r){R[r.id]=r});
   var P=O.P||[],LY=O.lay;if(LY)LY.kwp=Math.round(LY.mods*LY.kw*1000)/1000;
