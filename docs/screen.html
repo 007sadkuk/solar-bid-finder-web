@@ -179,7 +179,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261218a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script>/* 입지검토: 상세 모듈 배치 잠금 없음(항상 표시) — 초안·배치도 페이지는 ldet.js 그대로 */window.LDET={ok:function(){return true},onChange:function(){},lock:function(){},unlock:function(){},reset:function(){}};</script>
-<script src="screen.js?v=20261222b"></script>
+<script src="screen.js?v=20261222c"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -417,8 +417,8 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
       var san=/산지|보전산지/.test(nd);if(p.jcode!=="임"&&!san)return;
       var ty=/산지전용.?일시사용제한/.test(nd)?["산지전용·일시사용제한지역",16680]:/공익용산지|임업용산지|(^|,)보전산지/.test(nd)?["보전산지",10840]:/준보전산지/.test(nd)?["준보전산지",8340]:["준보전산지로 가정(산지 구분 확인)",8340];
       if(ty[1]>8340){FR.push("<tr><td>"+esc(p.jibun)+" "+esc(p.jimok||p.jcode)+"</td><td>"+esc(ty[0])+"</td><td style='text-align:right'>"+n(p.area)+"</td><td colspan=2>태양광 설치 불가(산지일시사용은 준보전산지만) — 계산 안 함</td></tr>");return}
-      var pr=p.price&&p.price.won?p.price.won:null,add=pr?Math.min(pr/1000,8340):0,u=ty[1]+add,a=p.area*u;fsum+=a;FL.push(p.jibun+" "+ty[0].replace(/로 가정.*$/,"(가정)")+" "+Math.round(p.area).toLocaleString()+"㎡ × "+Math.round(u).toLocaleString()+"원 = "+won(a));
-      FR.push("<tr><td>"+esc(p.jibun)+" "+esc(p.jimok||p.jcode)+"</td><td>"+esc(ty[0])+"</td><td style='text-align:right'>"+n(p.area)+"</td><td style='text-align:right'>"+ty[1].toLocaleString()+"원 + "+(pr?Math.round(add).toLocaleString()+"원<br><span class='sub'>(공시지가 "+pr.toLocaleString()+"원·"+esc(p.price.year)+"년 ÷1000)</span>":"<span class='sub'>공시지가 못 받음</span>")+"</td><td style='text-align:right'><b>"+won(a)+"</b></td></tr>")});
+      var pr=p.price&&p.price.won?p.price.won:null,add=pr?Math.min(pr/1000,8340):0,u=ty[1]+add,UA=p.useA!=null?p.useA:p.area,a=UA*u;if(!UA)return;fsum+=a;FL.push(p.jibun+" "+ty[0].replace(/로 가정.*$/,"(가정)")+" "+Math.round(UA).toLocaleString()+"㎡ × "+Math.round(u).toLocaleString()+"원 = "+won(a));
+      FR.push("<tr><td>"+esc(p.jibun)+" "+esc(p.jimok||p.jcode)+"</td><td>"+esc(ty[0])+"</td><td style='text-align:right'>"+n(UA)+(UA<p.area?"<br><span class='sub'>(필지 "+n(p.area)+"㎡ 중 설치 구역)</span>":"")+"</td><td style='text-align:right'>"+ty[1].toLocaleString()+"원 + "+(pr?Math.round(add).toLocaleString()+"원<br><span class='sub'>(공시지가 "+pr.toLocaleString()+"원·"+esc(p.price.year)+"년 ÷1000)</span>":"<span class='sub'>공시지가 못 받음</span>")+"</td><td style='text-align:right'><b>"+won(a)+"</b></td></tr>")});
     if(FR.length){tot+=fsum;h+="<h3 style='margin:8px 0 4px'>① 대체산림자원조성비 — 약 "+won(fsum)+"</h3><table><tr><th>필지</th><th>산지 구분</th><th>면적</th><th>㎡당 금액</th><th>금액</th></tr>"+FR.join("")+"</table><p class='sub'>면적 × (산지별 단가 + 개별공시지가의 1/1000, 가산 상한 8,340원/㎡). 2026년 단가: 준보전 8,340 · 보전 10,840 · 제한지역 16,680원/㎡ — 산림청고시 제2026-16호(2026.1.30 시행). 필지 전체를 쓴다고 본 값(실제는 허가 면적). 별도로 산지복구비 예치(돌려받는 돈) 있음.</p>"}
     /* 2. 농지보전부담금 */
     var f2=J.rows.filter(function(r){return r.id==="f2"})[0];if(f2&&/^약 /.test(f2.d)){var fv=f2.d.split(" — ");var m=/약 ([\d,]+)만원/.exec(fv[0]);if(m)tot+=+m[1].replace(/,/g,"")*1e4;
@@ -787,12 +787,13 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
         T:UL?LAY.T.map(function(t){return {x:+t.x.toFixed(2),y:+t.y.toFixed(2),c:t.c,l:t.l||0,f:t.fill?1:0,cu:t.cau?1:0}}):[],tp:LAY.tp?{tilt:+LAY.tp.tilt.toFixed(1),asp:Math.round(LAY.tp.asp),dir:LAY.tp.dir}:null,Q:UL&&LAY.tp?LAY.Q.map(function(q){return [q.q.map(function(p){return [+p[0].toFixed(2),+p[1].toFixed(2)]}),q.cu?1:0]}):null}:null,
       B:D.B,sh:sh,kx:D.kx,ky:D.ky,P:D.P.map(function(p){return {jibun:p.jibun,jimok:p.jimok,area:p.area,rings:p.rings.map(function(q){return q.r.map(function(v){return [v[0]+sh.dx,v[1]+sh.dy]})})}})};
     try{var XR={};D.cells.forEach(function(c){var t=(c.no||c.st===2||c.st===3)?2:c.st===1?1:0;if(!t)return;var k=c.iy+"_"+t;(XR[k]=XR[k]||[]).push(c.ix)});o.X=[];Object.keys(XR).forEach(function(k){var q=k.split("_"),xs=XR[k].sort(function(a,b){return a-b}),s0=xs[0],pv=xs[0];for(var i=1;i<=xs.length;i++){if(i<xs.length&&xs[i]===pv+1){pv=xs[i];continue}o.X.push([+q[0],s0,pv,+q[1]]);if(i<xs.length){s0=pv=xs[i]}}});o.dlon=D.dlon;o.dlat=D.dlat}catch(_){}
-    try{costRun()}catch(_){}o.cost=COSTD;o.grid=($("vgrid")||{}).textContent||"";o.sun=window.SUNSUM||null;o.agp=D.agp||null;o.gu=D.guCheck?true:false;
+    try{costRun()}catch(_){}o.cost=COSTD;o.grid=($("vgrid")||{}).textContent||"";o.sun=window.SUNSUM||null;o.useTot=J.sum.useTot;o.seiaUse=J.sum.seiaUse;o.agp=D.agp||null;o.gu=D.guCheck?true:false;
     window.__BRIEF=o;var js=JSON.stringify(o);try{localStorage.setItem("scr_brief",js)}catch(e){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf("eco:")===0)localStorage.removeItem(k)}localStorage.setItem("scr_brief",js)}catch(e2){try{localStorage.removeItem("scr_brief")}catch(_){}}}
     window.open((briefDoc.one?"onepage.html":"brief.html")+"?t="+Date.now(),"_blank")}
   $("repBrief").onclick=function(){briefDoc.one=false;briefDoc()};$("repOne").onclick=function(){briefDoc.one=true;briefDoc()};
   function cauM(o){o=o||LAY;if(o&&o.tp)return (o.Q||[]).filter(function(q){return q.cu}).length;if(!o||!o.T)return 0;return o.T.reduce(function(a,t){return a+(t.cau&&!t.drop?t.c*MOD.rows-(t.l?MOD.rows-t.l:0):0)},0)}
-  function layAll(){LAY=layout();var S=J&&J.sum;LAY2=S&&S.cau>=1&&!MOD.cau?layout(true):null;LAYB=S&&S.cau>=1&&MOD.cau?layout(false):null}
+  function layAll(){LAY=layout();var S=J&&J.sum;LAY2=S&&S.cau>=1&&!MOD.cau?layout(true):null;LAYB=S&&S.cau>=1&&MOD.cau?layout(false):null;
+    /* 모듈·배치가 바뀌면 발전량 표(연간 발전량 = 용량 × 발전시간)도 다시 그림 — 590→655W 바꿔도 발전량이 그대로이던 문제(2026.12.22) */ try{if(typeof SUN!=="undefined"&&SUN.blk&&!SUN.busy)setTimeout(sunShow,0)}catch(_){}}
   /* 기본안 모듈 수: 신중검토 제외 구역만 따로 배치한 값(조건부안에서 황토색을 뺀 값과 다를 수 있음) */
   function baseM(){if(!LAY)return 0;if(!LAY.cau)return LAY.mods;return LAYB&&LAYB.mods!=null?LAYB.mods:LAY.mods-cauM()}
   function layDesc(){var SP=modSpec();return SP.m.name+"("+Math.round(SP.m.l*1000).toLocaleString()+"×"+Math.round(SP.m.w*1000).toLocaleString()+") 세로 "+MOD.rows+"단·모듈각 "+MOD.tilt+"°·음영각 "+MOD.shade+"°·열 피치 "+SP.pitch.toFixed(2)+"m(줄 사이 빈 공간 "+(Math.ceil(SP.gap*100)/100).toFixed(2)+"m)·모듈 간격 20mm·경계 "+MOD.set+"m 이격"+edgeNote()+"·테이블 "+MOD.tcol+"열 이하"+(FLT&&J&&J.flt?"·🌊 수상형: 수면 "+J.flt.a.toLocaleString()+"㎡의 "+J.flt.pct+"%까지(11㎡/kW 가정, 상한 약 "+Math.round(J.flt.a*J.flt.pct/100/11).toLocaleString()+"kW)":"")}
