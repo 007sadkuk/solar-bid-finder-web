@@ -166,15 +166,18 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     if(ag&&ag.over)p1.push({g:"C",t:"농업보호구역 안 "+n(ag.a)+"㎡ ≥ 1만㎡ → 사업부지 축소 필요(농지법 시행령 제30조)"});
     if(exJ.length)p1.push({g:"B",t:exJ.join("·")+" 구간은 이미 배치에서 제외"});
     if(s8&&/^회피/.test(s8.v)&&!exJ.length)p1.push({g:"B",t:jb(s8.d).replace(/\s*\/.*$/,"")+" 걸친 부분 제외 후 배치"});
-    if(unk)p1.push({q:"분류 안 된 지역·지구 — 태양광 허용 여부 시·군 확인"});
-    else if(s8&&/^주의/.test(s8.v))p1.push({q:"설치 제한 지역 일부 걸침 — 범위 확인(토지이음 도면)"});
+    var unkIn=unk&&/일부 걸침|포함|\(\d[^()]*\)/.test(String(R.z_unk.d).replace(/\([^()]*경계에 닿음\)/g,"")); /* 경계에만 닿은 미분류 구역은 확인사항에서 뺌 */
+    var inf=ZR("infra"),infIn=inf&&String(inf.d).split(" — ")[0].split(" · ").filter(function(z){return /일부 걸침|포함/.test(z)}).map(function(z){return z.split("(")[0]});
+    if(infIn&&infIn.length)p1.push({g:"B",t:infIn.filter(function(v,i,a){return a.indexOf(v)===i}).join("·")+" 일부 걸침 — 걸친 부분 제외(범위는 토지이음 도면)"});
+    if(unkIn)p1.push({q:"분류 안 된 지역·지구 — 태양광 허용 여부 시·군 확인"});
+    else if(!unk&&s8&&/^주의/.test(s8.v))p1.push({q:"설치 제한 지역 일부 걸침 — 범위 확인(토지이음 도면)"});
     if(hasFarm||hasSan)p1.push({g:"B",t:(hasFarm?"농지전용":"")+(hasFarm&&hasSan?"·":"")+(hasSan?"산지전용":"")+" 허가(통상 절차)"+(feeTxt?" · 부담금 "+feeTxt:"")});
     if(VIL)p1.push({g:"A",t:"이격거리 적용 제외(주민참여형)",show:1});
     else if(!s4)p1.push({q:"주거지 이격거리 조회 안 됨"});
     else if(/^회피/.test(s4.v))p1.push({g:"B",t:"주택 이격 구간 제외 후 배치("+s4t+")"});
     else if(/확인 필요/.test(s4.v))p1.push({q:gun+" 조례 이격거리 수치 확인"});
     else p1.push({g:"A",t:"이격거리 충족("+s4t+")",show:1});
-    if(R.s3&&/조회 실패/.test(R.s3.d||""))QF("주변 건물 주택 여부 확인(건축물대장 없음·조회 실패분)");
+    if(!VIL&&R.s3&&/조회 실패/.test(R.s3.d||""))QF("주변 건물 주택 여부 확인(건축물대장 없음·조회 실패분)");
     CK.push(grp("①","인허가",p1));
     /* ② 환경규제: 입지회피·신중검토 구역 */
     var hard=["b","c","d","h"].filter(function(k){return R[k]&&/^회피/.test(R[k].v)}),bh=R.bird&&/회피|주의/.test(R.bird.v),p2=[];
