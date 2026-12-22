@@ -73,7 +73,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
   var degN=O.ordName?parseFloat(O.ordName.replace(/^.*\s/,"")):null,slopeOk=O.ordMean!=null&&degN!=null&&O.ordMean<degN;
   var road=R.s2,roadW=road&&/도로 폭 ([\d.]+)m/.test(road.d)?road.d.match(/도로 폭 ([\d.]+)m/)[1]:null,roadTxt=!road?"-":/^확인/.test(road.v)?(roadW?roadW+"m 도로에 접함":"도로에 접함"):/맹지/.test(road.v)?"접한 도로 없음 — 진입로 확보 필요":(roadW?"도로 폭 "+roadW+"m — 트럭 진입 어려울 수 있음":"좁은 길 — 현장 확인");
   var feeM=R.f2&&/약 [\d,]+만원/.test(R.f2.d)?R.f2.d.match(/약 [\d,]+만원/)[0]:null;
-  var hasFarm=P.some(function(p){return /^(전|답|과)$/.test(p.jimok)}),hasSan=P.some(function(p){return p.jimok==="임야"});
+  var hasFarm=P.some(function(p){return /^(전|답|과)/.test(p.jimok)}),hasSan=P.some(function(p){return p.jimok==="임야"});
   var s4=R.s4,s4t=VIL?"주민참여형 → 적용 제외":!s4?"-":/등록 안 됨/.test(s4.d)?"조례 미등록 → 법 기준 200m":(/조례: 주거[^ ]* (\d+)m/.test(s4.d)?"조례 주거 "+s4.d.match(/조례: 주거[^ ]* (\d+)m/)[1]+"m":"조례 기준 확인");
   var kepco=R.s6&&!/조회 못|미지원|실패/.test(R.s6.d)?R.s6.d.split(/[.。]/)[0].slice(0,24):"한전 지사 문의 필요";
 
