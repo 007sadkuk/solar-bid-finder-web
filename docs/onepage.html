@@ -152,42 +152,53 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     var s6=R.s6,fr=s6&&/가장 작은 ([\d,]+)kW/.test(s6.d)?+s6.d.match(/가장 작은 ([\d,]+)kW/)[1].replace(/,/g,""):null;
     /* 한전 용량은 어차피 한전 지사에 따로 문의해야 해서 점수·등급에서 뺌(표에는 참고로만 표시, 2026.12.22) */
     var kx=it("한전 용량","별도 문의","un",fr==null?"접속 가능 용량 · 출력제어 조건 — 한전 지사 문의":fr<=0?"공개 여유 0kW · 한전 지사 문의":"공개 여유 약 "+n(fr)+"kW (기본안 "+n(sureK)+"kW) · 대기 물량·출력제어 한전 확인",null,0);kx.ex=1;CK.push(kx);
-    var s8=R.s8,zoneC=checks.filter(function(c){return /구역|지구/.test(c)})[0],tail=" · 임대 권원 미확인";
-    if(s8&&/^회피/.test(s8.v))CK.push(it("부지·권원","제한","bd",String(s8.d||"").split(/[(\/]/)[0].trim().slice(0,26)+" 걸침 → 해당 구간 제외"+tail,5,20));
-    else if((s8&&/^주의/.test(s8.v))||zoneC)CK.push(it("부지·권원","주의","wn",(zoneC||"규제 구역 일부 걸침 — 범위 확인")+tail,10,20));
-    else CK.push(it("부지·권원","양호","ok","설치 제한 구역 걸림 없음"+tail,15,20));
+    /* ── 판정 기준(2026.12.22 재정리): 100점 = 규모 20 + 확실 비율 10 + 경사 15 + 규제 구역 15 + 민가 10 + 진입로 10 + 환경 10 + 부담금 10. 한전 용량은 별도 문의라 제외 ── */
+    var big=function(k){return k>=1000?n(k/1000,1)+"MW":n(k)+"kW"};
+    if(!LY)CK.push(it("발전소 규모","미계산","un","모듈 배치 미계산",null,20));
+    else{var sp=sureK>=1000?20:sureK>=500?16:sureK>=300?12:sureK>=100?6:2;
+      CK.push(it("발전소 규모",sp>=16?"충분":sp>=12?"보통":"작음",sp>=16?"ok":"wn","확실한 구역 "+big(sureK)+(allK&&allK>sureK?" · 신중검토 포함 "+big(allK):"")+" (1MW 이상 20 · 500kW 16 · 300kW 12 · 100kW 6)",sp,20))}
+    var rt=O.total?SURE/O.total:null;
+    if(rt==null)CK.push(it("쓸 수 있는 땅 비율","미확인","un","면적 자료 없음",null,10));
+    else{var rp=rt>=0.7?10:rt>=0.5?7:rt>=0.3?4:1;CK.push(it("쓸 수 있는 땅 비율",rp>=7?"양호":rp>=4?"보통":"낮음",rp>=7?"ok":rp>=4?"wn":"bd","확실한 땅 "+Math.round(rt*100)+"% (70% 이상 10 · 50% 7 · 30% 4)",rp,10))}
+    if(O.ordMean==null)CK.push(it("평균경사","미확인","un","경사 자료 없음",null,15));
+    else if(degN==null)CK.push(it("평균경사","기준 미확인","un","평균 "+O.ordMean+"° · 시·군 조례 경사 기준 확인 필요",null,15));
+    else{var gap=degN-O.ordMean;
+      if(gap<=0)CK.push(it("평균경사","기준 초과","bd","평균 "+O.ordMean+"° ≥ 조례 "+degN+"° · 가파른 구간 제척 필요",0,15));
+      else{var gp=gap>=5?15:gap>=2?10:5;CK.push(it("평균경사",gp===15?"여유":gp===10?"보통":"기준 근접",gp===15?"ok":"wn","평균 "+O.ordMean+"° (조례 "+degN+"° 미만, 여유 "+n(gap,1)+"°) · 공개 표고 기준 — 측량 확인",gp,15))}}
+    var s8=R.s8,zoneC=checks.filter(function(c){return /구역|지구/.test(c)})[0];
+    if(s8&&/^회피/.test(s8.v))CK.push(it("규제 구역","걸침(제외)","bd",String(s8.d||"").split(/[(\/]/)[0].trim().slice(0,26)+" 걸침 → 해당 구간 제외",5,15));
+    else if((s8&&/^주의/.test(s8.v))||zoneC)CK.push(it("규제 구역","확인 필요","wn",(zoneC||"규제 구역 일부 걸침 — 범위 확인"),10,15));
+    else CK.push(it("규제 구역","없음","ok","설치 제한 구역 걸림 없음",15,15));
     var s4=R.s4,dm=s4&&/가까운 곳 ([\d,]+)m/.exec(s4.d),dd=dm?dm[1]+"m":null;
     var hm=R.s3&&/(\d+)m 안 (\d+)\/(\d+)동, (\d+)m 안 (\d+)\/(\d+)동/.exec(R.s3.d||""),hTx=hm?"주택 "+hm[1]+"m 내 "+hm[2]+"/"+hm[3]+"동 · "+hm[4]+"m 내 "+hm[5]+"/"+hm[6]+"동(확인/후보)":"";
     if(VIL)CK.push(it("민가 거리","적용 제외","ok","주민참여형 — 이격거리 적용 제외(재생에너지법 제27조의3)",10,10));
     else if(!s4)CK.push(it("민가 거리","미확인","un","주거지 이격 조회 결과 없음",null,10));
-    else if(/^회피/.test(s4.v))CK.push(it("민가 거리","이격 걸림","bd",s4t+" · 가까운 주택 "+(dd||"-")+" → 이격 구간 제외",5,10));
+    else if(/^회피/.test(s4.v))CK.push(it("민가 거리","이격 걸림","bd",s4t+" · 가까운 주택 "+(dd||"-")+" → 이격 구간 제외",4,10));
     else if(R.s3&&/조회 실패/.test(R.s3.d||""))CK.push(it("민가 거리","미확인","un",(hTx?hTx+" · ":"")+"대장 조회 실패분은 후보",null,10));
     else if(/확인 필요/.test(s4.v))CK.push(it("민가 거리","미확인","un","조례 이격 수치 미등록 · 가까운 주택 "+(dd||"-")+" — 군청 확인",null,10));
     else CK.push(it("민가 거리","양호","ok",s4t+(hTx?" · "+hTx:dd?" · 가까운 주택 "+dd:" · 기준 거리 안 주택 없음"),10,10));
-    if(O.ordMean==null)CK.push(it("평균경사","미확인","un","경사 자료 없음",null,10));
-    else if(degN!=null&&O.ordMean>=degN)CK.push(it("평균경사","기준 초과","bd","평균 "+O.ordMean+"° ≥ 조례 "+degN+"° · 경사 구간 제척 필요",0,10));
-    else CK.push(it("평균경사","추정","wn","평균 "+O.ordMean+"°"+(degN!=null?" (조례 "+degN+"° 미만)":"")+" · 공개 표고 기준",5,10));
-    var rd=R.s2;
-    if(!rd)CK.push(it("진입로·토목","미확인","un","진입로 조회 결과 없음",null,10));
-    else if(/^확인/.test(rd.v))CK.push(it("진입로·토목","접면 양호","ok",(roadW?"폭 "+roadW+"m 도로 접함":"도로 접함")+" · 토목 여부 미확인",5,10));
-    else if(/맹지/.test(rd.v))CK.push(it("진입로·토목","진입로 없음","bd","접한 도로 없음 — 진입로 확보 필요",0,10));
-    else CK.push(it("진입로·토목","주의","wn",roadTxt+" · 현장 확인",3,10));
+    var rd=R.s2,mg=false;
+    if(!rd)CK.push(it("진입로","미확인","un","진입로 조회 결과 없음",null,10));
+    else if(/맹지/.test(rd.v)){mg=true;CK.push(it("진입로","진입로 없음","bd","접한 도로 없음 — 진입로 확보 필요",0,10))}
+    else if(/^확인/.test(rd.v)){var wp=roadW==null?8:roadW>=4?10:roadW>=3?8:5;CK.push(it("진입로",wp>=8?"양호":"좁음",wp>=8?"ok":"wn",(roadW?"폭 "+roadW+"m 도로 접함":"도로 접함(폭 미상)")+" (4m 이상 10 · 3m 8 · 그 아래 5)",wp,10))}
+    else CK.push(it("진입로","주의","wn",roadTxt+" · 현장 확인",4,10));
     var bh=R.bird&&/회피|주의/.test(R.bird.v)?String(R.bird.d||"").split("(")[0].trim():null,cA=R.c&&/^회피/.test(R.c.v);
-    if(bh||cA)CK.push(it("환경·생태","위험","bd",[cA?"보호종 서식지 표시 구간 제외":null,bh?bh+" 철새도래지 중첩 우려":null].filter(Boolean).join(" · "),5,10));
-    else if(CAU>=1)CK.push(it("환경·생태","주의","wn","신중검토 "+n(CAU)+"㎡ — "+(cauWhy[0]||"협의 결과에 따라 빠질 수 있음"),7,10));
+    if(bh||cA)CK.push(it("환경·생태","위험","bd",[cA?"보호종 서식지 표시 구간 제외":null,bh?bh+" 철새도래지 중첩 우려":null].filter(Boolean).join(" · "),3,10));
+    else if(CAU>=1)CK.push(it("환경·생태","신중검토 있음","wn","신중검토 "+n(CAU)+"㎡ — "+(cauWhy[0]||"협의 결과에 따라 빠질 수 있음"),6,10));
     else if(R.c&&/수동/.test(R.c.v))CK.push(it("환경·생태","미확인","un","생태자연도 보호종 자료 미조회",null,10));
     else CK.push(it("환경·생태","양호","ok","보호종·철새도래지·신중검토 구간 없음 (현지조사 별도)",10,10));
-    if(!LY)CK.push(it("발전소 규모","미계산","un","모듈 배치 미계산",null,10));
-    else{var sp=sureK>=1000?10:sureK>=500?7:sureK>=100?5:2,big=function(k){return k>=1000?Math.round(k/1000)+"MW급":n(k)+"kW"};
-      CK.push(it("발전소 규모","가배치 확인",sp>=7?"ok":"wn","기본 "+big(sureK)+(allK&&allK>sureK?" · 조건부 "+big(allK):""),sp,10))}
     var cost=(C.forest?C.forest.sum:0)+(C.tot&&!C.forest?C.tot:0),tot=C.tot||cost,nm=C.forest&&C.farm?"부담금":C.forest?"대체산림자원조성비":C.farm?"농지보전부담금":"부담금";
     if(!C.forest&&!C.farm)CK.push(it("부담금","해당 없음","ok","임야·농지 없음",10,10));
-    else{var pk=sureK>0?tot/sureK:Infinity,cp=pk<=30000?10:pk<=80000?5:2;
-      CK.push(it(nm,"추정","wn","약 "+won(tot)+" · kW당 약 "+(isFinite(pk)?n(pk/1e4,1)+"만원":"-")+" · 필지 전체 전용 가정 · 감면 전",cp,10))}
+    else{var pk=sureK>0?tot/sureK:Infinity,cp=pk<=30000?10:pk<=100000?7:pk<=300000?4:1;
+      CK.push(it(nm,cp>=7?"부담 적음":cp>=4?"보통":"부담 큼",cp>=7?"ok":cp>=4?"wn":"bd","약 "+won(tot)+" · kW당 약 "+(isFinite(pk)?n(pk/1e4,1)+"만원":"-")+" (3만원 이하 10 · 10만 7 · 30만 4) · 필지 전체 전용 가정 · 감면 전",cp,10))}
+    CK.mg=mg;
   })();
   var MX=CK.reduce(function(a,c){return a+(c.ex?0:c.m)},0)||1,SC0=CK.reduce(function(a,c){return a+(c.p||0)},0),UNK0=CK.reduce(function(a,c){return a+(c.p==null&&!c.ex?c.m:0)},0);
-  /* 한전 용량을 뺀 배점 합(80점)을 100점으로 환산 */ var SC=Math.round(SC0/MX*100),UNK=Math.round(UNK0/MX*100);
-  var GD=!LY||sureK<=0?"D":SC>=70?"A":SC>=55?"B":SC>=35?"C":"D",GT={A:"추진 검토",B:"조건부 추진",C:"계약 보류",D:"추진 어려움"}[GD];if(UNK>=30&&(GD==="A"||GD==="B"))GT="확인 후 추진";
+  var SC=Math.round(SC0/MX*100),UNK=Math.round(UNK0/MX*100);
+  /* 등급: A 75 이상 · B 60 이상 · C 40 이상 · D 그 아래. 막히는 조건(진입로 없음·조례 경사 초과)이 있으면 최대 C */
+  var GD=!LY||sureK<=0?"D":SC>=75?"A":SC>=60?"B":SC>=40?"C":"D",cap=CK.mg||(degN!=null&&O.ordMean!=null&&O.ordMean>=degN);
+  if(cap&&(GD==="A"||GD==="B"))GD="C";
+  var GT={A:"추진 검토",B:"조건부 추진",C:"계약 보류",D:"추진 어려움"}[GD];if(UNK>=25&&(GD==="A"||GD==="B"))GT="확인 후 추진";
   if(!LY){GD="–";GT="배치 계산 후 판정"}
   var GC={A:"#2e7d5b",B:"#1f4e9e",C:"#C06A1D",D:"#c0392b"}[GD]||"#6B7280";
 
@@ -228,7 +239,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     /* 종합 판정 */
     h+="<div class='vd'><span>종합 판정 &nbsp;<b style='color:"+GC+"'>"+GD+"등급 · "+esc(GT)+"</b></span><span>사업 준비도 <b style='color:"+GC+"'>"+SC+" / 100점</b>"+(UNK?" · 미확인 "+UNK+"점 보류":"")+"</span></div>";
     /* 체크리스트 */
-    h+="<h2>입지·인허가 체크리스트<span>기본안 기준 · 사내 평가 점수 / 배점 · 한전 용량은 별도 문의라 점수 제외(80점 만점→100점 환산)</span></h2><table class='ck'>";
+    h+="<h2>입지·인허가 체크리스트<span>사내 평가 점수 / 배점 · A 75점 이상 · B 60 · C 40 · 진입로 없음·조례 경사 초과면 최대 C · 한전 용량은 별도 문의라 점수 제외</span></h2><table class='ck'>";
     var IC={ok:"✓",wn:"△",bd:"△",un:"⊖"};
     CK.forEach(function(c){var pcl=c.p==null?"un":c.p>=c.m?"ok":c.p===0?"bd":"wn";h+="<tr><td>"+esc(c.n)+"</td><td class='s "+c.c+"'>"+IC[c.c]+" "+esc(c.s)+"</td><td>"+esc(c.t)+"</td><td class='p "+pcl+"'>"+(c.ex?"점수 제외":(c.p==null?"–":c.p)+" / "+c.m)+"</td></tr>"});
     h+="</table>";
