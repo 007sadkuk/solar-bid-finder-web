@@ -195,8 +195,8 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
   })();
   var MX=CK.reduce(function(a,c){return a+(c.ex?0:c.m)},0)||1,SC0=CK.reduce(function(a,c){return a+(c.p||0)},0),UNK0=CK.reduce(function(a,c){return a+(c.p==null&&!c.ex?c.m:0)},0);
   var SC=Math.round(SC0/MX*100),UNK=Math.round(UNK0/MX*100);
-  /* 등급: A 75 이상 · B 60 이상 · C 40 이상 · D 그 아래. 막히는 조건(진입로 없음·조례 경사 초과)이 있으면 최대 C */
-  var GD=!LY||sureK<=0?"D":SC>=75?"A":SC>=60?"B":SC>=40?"C":"D",cap=CK.mg||(degN!=null&&O.ordMean!=null&&O.ordMean>=degN);
+  /* 등급: A 75 이상 · B 60 이상 · C 40 이상 · D 그 아래(확실한 구역 100kW 미만도 D). 막히는 조건(진입로 없음·조례 경사 초과)이 있으면 최대 C */
+  var GD=!LY||sureK<100?"D":SC>=75?"A":SC>=60?"B":SC>=40?"C":"D",cap=CK.mg||(degN!=null&&O.ordMean!=null&&O.ordMean>=degN);
   if(cap&&(GD==="A"||GD==="B"))GD="C";
   var GT={A:"추진 검토",B:"조건부 추진",C:"계약 보류",D:"추진 어려움"}[GD];if(UNK>=25&&(GD==="A"||GD==="B"))GT="확인 후 추진";
   if(!LY){GD="–";GT="배치 계산 후 판정"}
@@ -239,7 +239,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     /* 종합 판정 */
     h+="<div class='vd'><span>종합 판정 &nbsp;<b style='color:"+GC+"'>"+GD+"등급 · "+esc(GT)+"</b></span><span>사업 준비도 <b style='color:"+GC+"'>"+SC+" / 100점</b>"+(UNK?" · 미확인 "+UNK+"점 보류":"")+"</span></div>";
     /* 체크리스트 */
-    h+="<h2>입지·인허가 체크리스트<span>사내 평가 점수 / 배점 · A 75점 이상 · B 60 · C 40 · 진입로 없음·조례 경사 초과면 최대 C · 한전 용량은 별도 문의라 점수 제외</span></h2><table class='ck'>";
+    h+="<h2>입지·인허가 체크리스트<span>사내 평가 점수 / 배점 · A 75점 이상 · B 60 · C 40 · 확실한 구역 100kW 미만이면 D · 진입로 없음·조례 경사 초과면 최대 C · 한전 용량은 별도 문의라 점수 제외</span></h2><table class='ck'>";
     var IC={ok:"✓",wn:"△",bd:"△",un:"⊖"};
     CK.forEach(function(c){var pcl=c.p==null?"un":c.p>=c.m?"ok":c.p===0?"bd":"wn";h+="<tr><td>"+esc(c.n)+"</td><td class='s "+c.c+"'>"+IC[c.c]+" "+esc(c.s)+"</td><td>"+esc(c.t)+"</td><td class='p "+pcl+"'>"+(c.ex?"점수 제외":(c.p==null?"–":c.p)+" / "+c.m)+"</td></tr>"});
     h+="</table>";
