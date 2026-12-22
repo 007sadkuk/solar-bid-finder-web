@@ -188,7 +188,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     var hard=["b","c","d","h"].filter(function(k){return R[k]&&/^회피/.test(R[k].v)}),bh=R.bird&&/회피|주의/.test(R.bird.v),p2=[];
     if(bh)p2.push({g:"C",t:String(R.bird.d||"철새도래지").split("(")[0].trim()+" 인접 — 환경청 사전상담"});
     if(hard.length)p2.push({g:"B",t:hard.map(function(k){return String(R[k].t).split(/[,(]/)[0]}).join("·")+" 구간은 이미 제외"});
-    if(CAU>=1)p2.push({g:"B",t:"신중검토 "+n(CAU)+"㎡("+(cauWhy[0]||"협의 대상")+") — 협의 결과에 따라 조건부안"});
+    if(CAU>=1)p2.push({g:"B",t:"신중검토 "+n(CAU)+"㎡("+(cauWhy[0]||"협의 대상")+") — 기본안에서 제외, 협의되면 추가 가능"});
     var su2=O.seiaUse;if(seiaY&&su2!=null&&su2<1)p2.push({g:"B",t:"소규모 환경영향평가: 필지 전체 "+ratio+" → 제외 구역 뺀 사업면적 기준 "+n(su2,2)+" — 사업부지를 설치 구역으로 잡으면 대상 아님"});
     else if(seiaY)p2.push({g:"B",t:"소규모 환경영향평가 대상(사업면적 기준 "+(su2!=null?n(su2,2):ratio)+") — 환경청 협의"});
     if(disY)p2.push({g:"B",t:"재해영향평가 대상"});
@@ -223,7 +223,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     var p5=[];
     if(!LY)p5.push({q:"미계산 — 모듈 배치 계산 후 다시 열기"});
     else if(sureK<=0)p5.push({g:"D",t:"확실한 구역에 배치 불가"});
-    else{var g5=sureK>=500?"A":sureK>=100?"B":"C";p5.push({g:g5,t:"기본안 "+n(SM)+"장 · "+kp(SM)+"kWp"+(AM!=null&&addM>0?" · 조건부 "+kp(AM)+"kWp":"")+" (유효 "+(O.total?Math.round(SURE/O.total*100):0)+"%)",show:1});if(ag&&ag.over)QF("농업보호구역 축소안으로 용량 재산정")}
+    else{var g5=sureK>=500?"A":sureK>=100?"B":"C";p5.push({g:g5,t:"기본안 "+n(SM)+"장 · "+kp(SM)+"kWp"+" (유효 "+(O.total?Math.round(SURE/O.total*100):0)+"%)",show:1});if(ag&&ag.over)QF("농업보호구역 축소안으로 용량 재산정")}
     CK.push(grp("⑤","설치용량",p5));
   })();
   var cnt=function(g){return CK.filter(function(c){return c.g===g}).length};
@@ -256,7 +256,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     h+="<div class='top'><div class='mapw'>"+(map&&map.url?"<img class='map' src='"+map.url+"' alt='배치도'>":"<div class='map' style='height:300px;display:flex;align-items:center;justify-content:center;color:#888'>배치도 그리는 중…</div>")+"</div><div class='side'>";
     h+="<h3>"+(LY?LY.set+"m 이격 시 예상 용량":"예상 면적")+"</h3>";
     if(LY){h+="<div class='card'><div class='t'><span><b>기본안</b> &nbsp;신중검토 제외</span><span>"+n(SM)+"장</span></div><div class='v'>"+kp(SM)+" <small>kWp</small></div></div>";
-      if(AM!=null&&addM>0)h+="<div class='card o'><div class='t'><span><b>조건부안</b> &nbsp;신중검토 포함</span><span>"+n(AM)+"장</span></div><div class='v'>"+kp(AM)+" <small>kWp</small></div></div>";
+      /* 한 장 요약은 기본안 용량만 표시(2026.12.22 요청) — 조건부안은 입지검토 화면에서 */ if(false)h+="<div class='card o'><div class='t'><span><b>조건부안</b> &nbsp;신중검토 포함</span><span>"+n(AM)+"장</span></div><div class='v'>"+kp(AM)+" <small>kWp</small></div></div>";
     }else h+="<div class='card'><div class='t'><b>설치 가능 면적</b></div><div class='v'>"+n(SURE)+" <small>㎡</small></div></div>";
     if(cauWhy.length&&addM>0)h+="<div class='note'><b>신중검토 사유</b><br>"+cauWhy.map(esc).join("<br>")+"</div>";
     else if(LY)h+="<div class='note'>기본안은 파란색 모듈만 집계했습니다."+(addM>0?" 노란색 모듈 "+n(addM)+"장을 추가할 수 있다면 용량은 "+kp(addM)+"kWp 늘어납니다.":" 신중검토 구간은 없습니다.")+"</div>";
