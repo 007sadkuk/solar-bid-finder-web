@@ -150,10 +150,8 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
   var CK=[];
   (function(){
     var s6=R.s6,fr=s6&&/가장 작은 ([\d,]+)kW/.test(s6.d)?+s6.d.match(/가장 작은 ([\d,]+)kW/)[1].replace(/,/g,""):null;
-    if(fr==null)CK.push(it("한전 용량","미확인","un","접속 가능 용량 · 출력제어 조건 — 한전 지사 문의 필요",null,20));
-    else if(fr<=0)CK.push(it("한전 용량","여유 없음","bd","공개 여유 0kW · 한전 문의 필요",0,20));
-    else if(fr>=sureK)CK.push(it("한전 용량","공개값 여유","wn","공개 여유 약 "+n(fr)+"kW (기본안 "+n(sureK)+"kW) · 대기 물량·출력제어 한전 확인",10,20));
-    else CK.push(it("한전 용량","부족 우려","bd","공개 여유 약 "+n(fr)+"kW < 기본안 "+n(sureK)+"kW · 한전 확인",5,20));
+    /* 한전 용량은 어차피 한전 지사에 따로 문의해야 해서 점수·등급에서 뺌(표에는 참고로만 표시, 2026.12.22) */
+    var kx=it("한전 용량","별도 문의","un",fr==null?"접속 가능 용량 · 출력제어 조건 — 한전 지사 문의":fr<=0?"공개 여유 0kW · 한전 지사 문의":"공개 여유 약 "+n(fr)+"kW (기본안 "+n(sureK)+"kW) · 대기 물량·출력제어 한전 확인",null,0);kx.ex=1;CK.push(kx);
     var s8=R.s8,zoneC=checks.filter(function(c){return /구역|지구/.test(c)})[0],tail=" · 임대 권원 미확인";
     if(s8&&/^회피/.test(s8.v))CK.push(it("부지·권원","제한","bd",String(s8.d||"").split(/[(\/]/)[0].trim().slice(0,26)+" 걸침 → 해당 구간 제외"+tail,5,20));
     else if((s8&&/^주의/.test(s8.v))||zoneC)CK.push(it("부지·권원","주의","wn",(zoneC||"규제 구역 일부 걸침 — 범위 확인")+tail,10,20));
@@ -187,7 +185,8 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     else{var pk=sureK>0?tot/sureK:Infinity,cp=pk<=30000?10:pk<=80000?5:2;
       CK.push(it(nm,"추정","wn","약 "+won(tot)+" · kW당 약 "+(isFinite(pk)?n(pk/1e4,1)+"만원":"-")+" · 필지 전체 전용 가정 · 감면 전",cp,10))}
   })();
-  var SC=CK.reduce(function(a,c){return a+(c.p||0)},0),UNK=CK.reduce(function(a,c){return a+(c.p==null?c.m:0)},0);
+  var MX=CK.reduce(function(a,c){return a+(c.ex?0:c.m)},0)||1,SC0=CK.reduce(function(a,c){return a+(c.p||0)},0),UNK0=CK.reduce(function(a,c){return a+(c.p==null&&!c.ex?c.m:0)},0);
+  /* 한전 용량을 뺀 배점 합(80점)을 100점으로 환산 */ var SC=Math.round(SC0/MX*100),UNK=Math.round(UNK0/MX*100);
   var GD=!LY||sureK<=0?"D":SC>=70?"A":SC>=55?"B":SC>=35?"C":"D",GT={A:"추진 검토",B:"조건부 추진",C:"계약 보류",D:"추진 어려움"}[GD];if(UNK>=30&&(GD==="A"||GD==="B"))GT="확인 후 추진";
   if(!LY){GD="–";GT="배치 계산 후 판정"}
   var GC={A:"#2e7d5b",B:"#1f4e9e",C:"#C06A1D",D:"#c0392b"}[GD]||"#6B7280";
@@ -229,9 +228,9 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     /* 종합 판정 */
     h+="<div class='vd'><span>종합 판정 &nbsp;<b style='color:"+GC+"'>"+GD+"등급 · "+esc(GT)+"</b></span><span>사업 준비도 <b style='color:"+GC+"'>"+SC+" / 100점</b>"+(UNK?" · 미확인 "+UNK+"점 보류":"")+"</span></div>";
     /* 체크리스트 */
-    h+="<h2>입지·인허가 체크리스트<span>기본안 기준 · 사내 평가 점수 / 배점</span></h2><table class='ck'>";
+    h+="<h2>입지·인허가 체크리스트<span>기본안 기준 · 사내 평가 점수 / 배점 · 한전 용량은 별도 문의라 점수 제외(80점 만점→100점 환산)</span></h2><table class='ck'>";
     var IC={ok:"✓",wn:"△",bd:"△",un:"⊖"};
-    CK.forEach(function(c){var pcl=c.p==null?"un":c.p>=c.m?"ok":c.p===0?"bd":"wn";h+="<tr><td>"+esc(c.n)+"</td><td class='s "+c.c+"'>"+IC[c.c]+" "+esc(c.s)+"</td><td>"+esc(c.t)+"</td><td class='p "+pcl+"'>"+(c.p==null?"–":c.p)+" / "+c.m+"</td></tr>"});
+    CK.forEach(function(c){var pcl=c.p==null?"un":c.p>=c.m?"ok":c.p===0?"bd":"wn";h+="<tr><td>"+esc(c.n)+"</td><td class='s "+c.c+"'>"+IC[c.c]+" "+esc(c.s)+"</td><td>"+esc(c.t)+"</td><td class='p "+pcl+"'>"+(c.ex?"점수 제외":(c.p==null?"–":c.p)+" / "+c.m)+"</td></tr>"});
     h+="</table>";
     /* 인허가 */
     h+="<h2>인허가 및 비용 검토<span>공공데이터 사전 검토 · 허가·협의 확정 아님</span></h2><table class='pm'>";
