@@ -179,7 +179,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
 <script src="ordinance.js?v=20261218a"></script>
 <script src="terrain3d.js?v=20261113e"></script>
 <script>/* 입지검토: 상세 모듈 배치 잠금 없음(항상 표시) — 초안·배치도 페이지는 ldet.js 그대로 */window.LDET={ok:function(){return true},onChange:function(){},lock:function(){},unlock:function(){},reset:function(){}};</script>
-<script src="screen.js?v=20261218e"></script>
+<script src="screen.js?v=20261222a"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
@@ -428,7 +428,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     COSTD={forest:FR.length?{sum:Math.round(fsum),lines:FL,rows:D.P.filter(function(p){return p.jcode==="임"||(Array.isArray(p.ned)&&p.ned.some(function(x){return x[1]!=="3"&&/산지/.test(x[0])}))}).map(function(p){return p.jibun})}:null,farm:f2&&/^약 /.test(f2.d)?f2.d.split(" — ")[0]:null,farmD:f2&&/^약 /.test(f2.d)?(f2.d.split(" — ")[1]||"").split(". ")[0]:null,tot:Math.round(tot)};
     $("costBody").innerHTML=h;
 }
-  function sunRun(){var card=$("sunCard");if(!card||!D||!D.cells||!D.cells.length){if(card)card.hidden=true;return}card.hidden=false;
+  function sunRun(){window.SUNSUM=null;var card=$("sunCard");if(!card||!D||!D.cells||!D.cells.length){if(card)card.hidden=true;return}card.hidden=false;
     var TR=treeOpt(),key=D0&&D0.at?String(+D0.at)+"|"+(D0.P||[]).map(function(p){return p.pnu||p.jibun}).join(",")+"|"+JSON.stringify(TR)+"|"+MOD.key:null;
     if(SUN.key===key&&SUN.blk){sunShow();return}if(SUN.busy)return;SUN.busy=true;$("sunBody").innerHTML="<p class='sub'>계산 중…(주변 지형 받는 중, 10~20초)</p>";
     var C=D0.cells,B=D0.B,kx=D0.kx,ky=D0.ky,lo0=1e9,lo1=-1e9,la0=1e9,la1=-1e9;
@@ -477,6 +477,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
     var okA=AO.good+AO.mid+AO.bad,kw=LAY&&LAY.tables?LAY.kwp:null,kwOf=function(zs){if(!kw||!okA)return null;var a=0,d=0;zs.forEach(function(z){a+=W[z][0];d+=W[z][2]});var all=W.good[2]+W.mid[2]+W.bad[2];return all?kw*d/all:null};
     var row=function(z){var w=W[z],a=w[0]||1;return "<tr><td><b style='color:"+ZC[z]+"'>■</b> "+ZN[z]+"</td><td style='text-align:right'>"+py(AO[z])+"</td><td style='text-align:right'>"+(w[0]?"−"+pc(w[1]/a):"-")+"</td><td style='text-align:right'>"+(w[0]?pc(w[2]/a):"-")+"</td><td style='text-align:right'><b>"+(w[0]?Math.round(w[3]/a*100):"-")+"</b></td></tr>"};
     var k1=kwOf(["good","mid"]),k2=kwOf(["good","mid","bad"]),bad=AO.bad/(okA||1);
+    try{var wl=W.good[0]+W.mid[0]+W.bad[0];window.SUNSUM=okA?{bad:bad,good:AO.good/okA,loss:wl?(W.good[1]+W.mid[1]+W.bad[1])/wl:null}:null}catch(_){window.SUNSUM=null}
     var msg=!okA?"설치 가능한 땅이 없어 발전 조건은 참고만 하세요.":bad>=0.5?"설치 가능한 땅의 "+pc(bad)+"가 「불리」(북향·산 그림자·급경사)입니다. 허가가 되더라도 발전량 대비 공사비가 커서 사업성은 낮게 보는 게 맞습니다.":bad>=0.2?"설치 가능한 땅 중 「불리」 구역이 "+pc(bad)+" 있습니다. 그 구역을 빼고 유리·보통 구역만 하는 안을 같이 검토하세요.":"설치 가능한 땅 대부분이 발전에 무난한 조건입니다.";
     var h="<p style='font-weight:700;margin:6px 0'>"+msg+"</p><div style='display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start'><div><canvas id='sunCv' style='width:340px;max-width:100%;border-radius:8px;display:block;background:#dfe5dc'></canvas><span style='font-size:12px;opacity:.85'><b style='color:#2e9e4f'>■</b> 유리 <b style='color:#f0b400'>■</b> 보통 <b style='color:#e3242b'>■</b> 불리 · 흐리게 = 설치 불가로 이미 빠진 땅</span></div>"+
       "<div style='flex:1;min-width:260px'><table class='sumt' style='width:100%;font-size:14px'><tr><th>구역</th><th>설치 가능 면적</th><th>산 그림자<br>손실</th><th>배치 밀도<br>(평지=100%)</th><th>발전 지수<br>(평지=100)</th></tr>"+row("good")+row("mid")+row("bad")+"</table>"+
@@ -786,7 +787,7 @@ main a:not(.btn){color:var(--ink);text-decoration:underline;text-decoration-colo
         T:UL?LAY.T.map(function(t){return {x:+t.x.toFixed(2),y:+t.y.toFixed(2),c:t.c,l:t.l||0,f:t.fill?1:0,cu:t.cau?1:0}}):[],tp:LAY.tp?{tilt:+LAY.tp.tilt.toFixed(1),asp:Math.round(LAY.tp.asp),dir:LAY.tp.dir}:null,Q:UL&&LAY.tp?LAY.Q.map(function(q){return [q.q.map(function(p){return [+p[0].toFixed(2),+p[1].toFixed(2)]}),q.cu?1:0]}):null}:null,
       B:D.B,sh:sh,kx:D.kx,ky:D.ky,P:D.P.map(function(p){return {jibun:p.jibun,jimok:p.jimok,area:p.area,rings:p.rings.map(function(q){return q.r.map(function(v){return [v[0]+sh.dx,v[1]+sh.dy]})})}})};
     try{var XR={};D.cells.forEach(function(c){var t=(c.no||c.st===2||c.st===3)?2:c.st===1?1:0;if(!t)return;var k=c.iy+"_"+t;(XR[k]=XR[k]||[]).push(c.ix)});o.X=[];Object.keys(XR).forEach(function(k){var q=k.split("_"),xs=XR[k].sort(function(a,b){return a-b}),s0=xs[0],pv=xs[0];for(var i=1;i<=xs.length;i++){if(i<xs.length&&xs[i]===pv+1){pv=xs[i];continue}o.X.push([+q[0],s0,pv,+q[1]]);if(i<xs.length){s0=pv=xs[i]}}});o.dlon=D.dlon;o.dlat=D.dlat}catch(_){}
-    try{costRun()}catch(_){}o.cost=COSTD;o.grid=($("vgrid")||{}).textContent||"";
+    try{costRun()}catch(_){}o.cost=COSTD;o.grid=($("vgrid")||{}).textContent||"";o.sun=window.SUNSUM||null;o.agp=D.agp||null;o.gu=D.guCheck?true:false;
     window.__BRIEF=o;var js=JSON.stringify(o);try{localStorage.setItem("scr_brief",js)}catch(e){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf("eco:")===0)localStorage.removeItem(k)}localStorage.setItem("scr_brief",js)}catch(e2){try{localStorage.removeItem("scr_brief")}catch(_){}}}
     window.open((briefDoc.one?"onepage.html":"brief.html")+"?t="+Date.now(),"_blank")}
   $("repBrief").onclick=function(){briefDoc.one=false;briefDoc()};$("repOne").onclick=function(){briefDoc.one=true;briefDoc()};
