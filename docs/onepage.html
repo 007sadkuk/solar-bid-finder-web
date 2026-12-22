@@ -158,7 +158,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
   var ORD={A:0,B:1,C:2,D:3},Q=[],QF=function(t){if(t&&Q.indexOf(t)<0)Q.push(t)};
   /* 등급 없는(미계산) 부분은 임의로 A를 주지 않음: 그 항목에 등급 매길 근거가 하나도 없으면 "–"(미계산), 일부만 있으면 잠정. 특이사항에는 사업에 실제로 영향을 주는 확인사항(m)만 */
   function grp(no,name,parts){var g=null,tx=[],pv=false;parts.forEach(function(x){if(!x)return;if(x.q){if(x.m)QF(x.q);pv=true;tx.push(x.t||x.q);return}if(g==null||ORD[x.g]>ORD[g])g=x.g;if(x.t&&(x.g!=="A"||x.show))tx.push(x.t)});
-    return {no:no,n:name,g:g||"–",pv:pv,t:tx.length?tx.join(" · "):"특별한 문제 없음"}}
+    if(g==null&&!pv){g="A";tx=tx.length?tx:["확인한 범위에서 걸리는 사항 없음"]}return {no:no,n:name,g:g||"–",pv:pv,t:tx.length?tx.join(" · "):"특별한 문제 없음"}}
   var CK=[],ZR=function(k){return R["z_"+k]&&/주의/.test(R["z_"+k].v)?R["z_"+k]:null},jb=function(t){return String(t||"").split(" — ")[0].replace(/\s+/g," ").slice(0,40)};
   var feeSum=(C.forest?C.forest.sum:0)+(C.farmWon||0),feeTxt=C.forest&&C.farm?"대체산림 약 "+won(C.forest.sum)+" + 농지 "+C.farm:C.forest?"대체산림자원조성비 약 "+won(C.forest.sum):C.farm?"농지보전부담금 "+C.farm:null;
   (function(){
@@ -178,7 +178,7 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     else if(!s4)p1.push({q:"주거지 이격거리 조회 안 됨",m:1});
     else if(/^회피/.test(s4.v))p1.push({g:"B",t:"주택 이격 구간 제외 후 배치("+s4t+")"});
     else if(/확인 필요/.test(s4.v))p1.push({q:gun+" 조례 이격거리 수치 확인",m:1});
-    else p1.push({g:"A",t:"이격거리 충족("+s4t+")",show:1});
+    else{var hm3=/(\d+)m 안 (\d+)\/(\d+)동, (\d+)m 안 (\d+)\/(\d+)동/.exec((R.s3||{}).d||"");p1.push({g:"A",t:"이격거리 충족("+s4t+(hm3?" · 주택 "+hm3[4]+"m 안 확인 "+hm3[5]+"동·후보 "+hm3[6]+"동":"")+")",show:1})}
     if(!VIL&&R.s3&&/조회 실패/.test(R.s3.d||""))QF("주변 건물 주택 여부 확인(건축물대장 없음·조회 실패분)");
     CK.push(grp("①","인허가",p1));
     /* ② 환경규제: 입지회피·신중검토 구역 */
