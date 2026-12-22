@@ -179,7 +179,8 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     else if(/^회피/.test(s4.v))p1.push({g:"B",t:"주택 이격 구간 제외 후 배치("+s4t+")"});
     else if(/확인 필요/.test(s4.v))p1.push({q:gun+" 조례 이격거리 수치 확인",m:1});
     else{var hm3=/(\d+)m 안 (\d+)\/(\d+)동, (\d+)m 안 (\d+)\/(\d+)동/.exec((R.s3||{}).d||"");p1.push({g:"A",t:"이격거리 충족("+s4t+(hm3?" · 주택 "+hm3[4]+"m 안 확인 "+hm3[5]+"동·후보 "+hm3[6]+"동":"")+")",show:1})}
-    if(!VIL&&R.s3&&/조회 실패/.test(R.s3.d||""))QF("주변 건물 주택 여부 확인(건축물대장 없음·조회 실패분)");
+    var s3d=(R.s3||{}).d||"",bnN=+((/대장 없음 (\d+)동/.exec(s3d)||[])[1]||0),bfN=+((/조회 실패 (\d+)동/.exec(s3d)||[])[1]||0);
+    if(!VIL&&(bnN||bfN))QF("주변 건물 "+(bnN+bfN)+"동 주택인지 확인(건축물대장 "+(bnN?"없음 "+bnN+"동":"")+(bnN&&bfN?"·":"")+(bfN?"조회 실패 "+bfN+"동":"")+") — 주택이면 이격 적용");
     CK.push(grp("①","인허가",p1));
     /* ② 환경규제: 입지회피·신중검토 구역 */
     var hard=["b","c","d","h"].filter(function(k){return R[k]&&/^회피/.test(R[k].v)}),bh=R.bird&&/회피|주의/.test(R.bird.v),p2=[];
@@ -208,6 +209,8 @@ table{border-collapse:collapse;width:100%;font-size:10.8px}th{background:#f1f3f6
     else if(/^확인/.test(rd.v))p3.push({g:ZR("infra")?"B":"A",t:(roadW?"폭 약 "+roadW+"m 도로 접함":"도로 접함")+(ZR("infra")?"(도로구역 연결허가)":""),show:1});
     else p3.push({g:"B",t:roadTxt});
     if(f6&&/물길 \d+곳/.test(f6.v||""))p3.push({g:"B",t:"부지 안 물 흐르는 구거 — 제외 또는 관로 처리"});
+    /* 구거·하천에 맞닿으면 빗물 내보낼 곳이 있어 배수에 유리(점용허가만 받으면 됨) — 감점 없음, 장점으로 표시 */
+    var f5=R.f5;if(f5&&/구거|하천/.test(f5.d||"")){var adj=((/맞닿은 ([^—]+)/.exec(f5.d)||[])[1]||"").trim().replace(/\s+/g," ");p3.push({g:"A",t:"배수 유리 — 맞닿은 "+(adj||"구거·하천")+"로 방류(점용허가)",show:1})}
     CK.push(grp("③","토목여건",p3));
     /* ④ 발전여건: 일사량·음영 — 입지검토 음영 계산 결과 자동 반영(불리 면적 20% 미만 A · 50% 미만 B · 50% 이상 C) */
     var su=O.sun,p4=[];
