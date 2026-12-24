@@ -686,7 +686,7 @@
     if (village) d5 = null;
     V(G3, "s4", "주거지 이격거리(법 상한 · 시군 조례)", village ? "해당없음(주민참여형 예외)" : d5 === null ? "해당없음" : d5 < Dist ? (rule ? "회피" : "확인 필요(조례 미등록)") : "해당없음", null,
       (village ? "햇빛소득마을(주민참여형 발전설비)은 재생에너지법 제27조의3제3항에 따라 이격거리 적용 제외로 판정. " : "") + (noOrd ? rule.name + " 조례에 태양광 주거 이격 조문 없음 (" + rule.src + ")" : rule ? rule.name + " 조례: " + rule.tiers.map(function (t) { return "주택 " + t.n + "호 이상 " + t.d + "m"; }).join(", ") + ", 도로 이격 없음 (" + rule.src + ")" : "이 시군 조례에서 이격 수치를 자동으로 읽지 못함 → 법 상한 " + SB.cap + "m(주택 " + SB.n + "호 이상) 안에 주택이 있는지만 표시하고 면적에서는 빼지 않음(법은 조례로 정한 경우에만 적용)" + (ordTxt ? ". 조례 조문: " + ordTxt.slice(0, 300) : "")) + ". " +
-        (BU ? "주택" : "건물(주택 여부 미구분)") + " " + NN + "번째로 가까운 곳 " + (d5 === null ? R.houses.far + "m 밖" : d5 + "m") + (d5 !== null && d5 < Dist ? " → " + Dist + "m 안에 " + NN + "호 이상" : "") + ". 도로 이격은 법 개정으로 적용 안 함. '5호 이상 주거지'의 범위 산정 방식은 조례마다 달라 근사치",
+        (BU ? "주택" : "건물(주택 여부 미구분)") + " " + NN + "번째로 가까운 곳 " + (d5 === null ? R.houses.far + "m 밖" : d5 + "m") + (d5 !== null && d5 < Dist ? " → " + Dist + "m 안에 " + NN + "호 이상 → 일반 사업은 현 사업부지 전체 불가(주택에 가까운 필지를 빼서 경계를 다시 잡아 재검토)" : "") + ". 도로 이격은 법 개정으로 적용 안 함. '5호 이상 주거지'의 범위 산정 방식은 조례마다 달라 근사치",
       SB.law, BU ? "건축물대장 주용도" : "도로명주소 건물");
     var GR = D.grid, gbest = null;
     if (GR && GR.rows && GR.rows.length) GR.rows.forEach(function (r) { var f = Math.min(r.v1, r.v2, r.v3); if (isFinite(f) && (gbest === null || f > gbest.f)) gbest = { f: f, r: r }; });
@@ -778,7 +778,8 @@
       if (!r && !GATE && c.x && (c.x.smld === "1" || c.x.smld === "2")) r = "멸종위기종 서식(생태자연도 평가 " + c.x.smld + "등급)";
       if (!r && !GATE && rgNear) r = "정맥 100m 안";
       if (!r && homesIn.length) { var lo = D.B[0] + (c.ix + 0.5) * D.dlon + sh.dx, la = D.B[1] + (c.iy + 0.5) * D.dlat + sh.dy;
-        if (homesIn.some(function (h) { return Math.hypot((h.c[1] - lo) * kx, (h.c[0] - la) * ky) < Dist; })) r = "주택 " + Dist + "m 이격"; }
+        /* 일반 사업: 이격거리는 '사업부지 경계' 기준이라 기준 호수를 넘으면 칸만 빼는 게 아니라 사업부지 전체가 불가(2026.12.24 사용자 기준) — 필지를 빼서 경계를 다시 잡아 재검토 */
+        r = "주택 이격 기준 미충족(부지 경계 " + Dist + "m 안 주택 " + NN + "호 이상) — 필지를 빼서 경계를 다시 잡아야 함"; }
       c.no = r; if (r) { why[r] = (why[r] || 0) + P[c.p].cellA; noA += P[c.p].cellA; } });
     // 사용자가 지도에 그린 "뺄 구역"(경사 센 곳 등): 칸 중심이 그 안이면 사업부지에서 제외. 평균경사·면적·배치 모두 남은 땅으로 다시 계산
     var CUTS = (opt && opt.cut) || [], cutA = 0;
