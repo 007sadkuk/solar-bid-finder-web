@@ -247,7 +247,10 @@
     var bldUseP = (async function () { var mine = {}; P.forEach(function (p) { mine[p.pnu] = 1; });
       var realRings = []; P.forEach(function (p) { p.rings.forEach(function (o) { realRings.push(o.r.map(function (v) { return [v[0] + dx, v[1] + dy]; })); }); });
       var houses = [];
-      bld.forEach(function (f) { var pr = f.properties || {}, sn = String(pr.bd_mgt_sn || "").slice(0, 19); var r0 = polys(f.geometry)[0]; if (!r0) return; var cx = 0, cy = 0; r0.forEach(function (v) { cx += v[0]; cy += v[1]; }); cx /= r0.length; cy /= r0.length;
+      bld.forEach(function (f) { var pr = f.properties || {}, s0 = String(pr.bd_mgt_sn || "").slice(0, 19),
+          /* 건물관리번호 11번째 자리(산여부)는 0=대지·1=산, 필지번호(PNU)는 1=일반·2=산 — PNU 방식으로 바꿔야 건축물대장이 조회됨.
+             안 바꾸면 산 지번 주택이 전부 '대장 없음'으로 빠지던 문제(2026.12.24 신평리 13호→3호) */
+          sn = s0.length === 19 ? s0.slice(0, 10) + (s0.charAt(10) === "1" ? "2" : "1") + s0.slice(11) : s0; var r0 = polys(f.geometry)[0]; if (!r0) return; var cx = 0, cy = 0; r0.forEach(function (v) { cx += v[0]; cy += v[1]; }); cx /= r0.length; cy /= r0.length;
         if (mine[sn]) return; var inside = realRings.some(function (r) { return pip([cx, cy], r); }); if (inside) return;
         var d = Infinity; r0.forEach(function (v) { realRings.forEach(function (r) { var dd = ringDist(v, r, kx, ky); if (dd < d) d = dd; }); });
         if (d <= R.houses.far) houses.push({ d: Math.round(d), name: (pr.rd_nm || "") + " " + (pr.buld_no || "") + (pr.buld_nm ? " " + pr.buld_nm : ""), pnu: sn, c: [cy, cx] }); });
