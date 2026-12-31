@@ -26,12 +26,56 @@ var BFGeo=(function(){
       s.src=url+"?"+new URLSearchParams(p).toString();document.head.appendChild(s);
     });
   }
+  function vwCount(v){
+    if(typeof v!=="number"&&!(typeof v==="string"&&/^\d+$/.test(v.trim())))return null;
+    return Number.isSafeInteger(+v)&&+v>=0?+v:null;
+  }
   async function vwData(layer,extra){
     var p=Object.assign({service:"data",request:"GetFeature",data:layer,version:"2.0",format:"json",errorformat:"json",crs:"EPSG:4326",size:"10",geometry:"true",attribute:"true",key:getKey(),domain:domain()},extra||{});
     var r=await jsonp("https://api.vworld.kr/req/data",p),R=(r&&r.response)||{};
-    var st=R.status||"UNKNOWN",feats=[];
-    if(st==="OK"&&R.result&&R.result.featureCollection)feats=R.result.featureCollection.features||[];
-    return {status:st,features:feats,error:R.error?((R.error.code||"")+" "+(R.error.text||"")).trim():""};
+    var st=R.status||"UNKNOWN",feats=[],rec=R.record||{},page=R.page||{},total=vwCount(rec.total),incomplete=false;
+    if(st==="NOT_FOUND"){
+      incomplete=(rec.total!=null&&total!==0)||(rec.current!=null&&vwCount(rec.current)!==0);
+    }
+    if(st==="OK"){
+      var raw=R.result&&R.result.featureCollection&&R.result.featureCollection.features;
+      if(Array.isArray(raw))feats=raw.filter(function(f){return f&&typeof f==="object"&&!Array.isArray(f)});
+      var pg=Number(p.page||1),size=Number(p.size),pages=vwCount(page.total);
+      incomplete=!Array.isArray(raw)||feats.length!==raw.length||feats.length>size||
+        (rec.current!=null&&vwCount(rec.current)!==feats.length)||
+        (page.current!=null&&vwCount(page.current)!==pg)||
+        (rec.total!=null&&total===null)||
+        (total!==null&&feats.length!==Math.max(0,Math.min(size,total-(pg-1)*size)))||
+        (page.total!=null&&(pages===null||(pages<pg&&feats.length>0)||(pages>pg&&feats.length<size)||
+          (total>0&&pages!==Math.ceil(total/size))));
+    }
+    return {status:st,features:feats,total:total,incomplete:incomplete,error:R.error?((R.error.code||"")+" "+(R.error.text||"")).trim():""};
+  }
+
+  /* 건물은 누락 시 이격 판정이 바뀔 수 있어 조회 실패와 정상 0건을 구분한다. */
+  async function buildings(box){
+    var out=[],seen=new Set(),total=null,partial=false,size=1000;
+    for(var pg=1;pg<=3;pg++){
+      var q;
+      try{q=await vwData("LT_C_SPBD",{geomFilter:"BOX("+box.join(",")+")",size:String(size),page:String(pg)})}
+      catch(e){partial=true;break}
+      if(q.status==="NOT_FOUND"&&!q.error&&!q.incomplete&&!(q.total>0))break;
+      if(q.status!=="OK"){partial=true;break}
+      if(q.incomplete||q.error)partial=true;
+      if(q.total!==null){
+        if(total!==null&&q.total!==total)partial=true;
+        total=q.total;
+      }
+      var before=out.length;
+      q.features.forEach(function(f){
+        var key=f.id!=null&&f.id!==""?"id:"+f.id:JSON.stringify(f);
+        if(seen.has(key)){partial=true;return}
+        seen.add(key);out.push(f);
+      });
+      if(out.length===before||q.features.length<size||(total!==null&&out.length>=total))break;
+      if(pg===3)partial=true;
+    }
+    return {features:out,partial:partial||(total!==null&&out.length!==total)};
   }
 
   /* ── 토지이용계획(NED, 필지번호 기준) ── */
@@ -201,6 +245,12 @@ var BFGeo=(function(){
     var pr=q.features[0].properties||{};
     return {pnu:String(pr.pnu),addr:String(pr.addr||addr),jibun:String(pr.jibun||""),point:pt};
   }
+  // 건물관리번호의 일반·산 구분(0·1)을 지적도 PNU(1·2)로 변환한다.
+  function buildingPnu(sn){
+    var s=String(sn||"").trim().slice(0,19);
+    if(!/^\d{10}[01]\d{8}$/.test(s)||s.slice(11,15)==="0000")return "";
+    return s.slice(0,10)+(s[10]==="1"?"2":"1")+s.slice(11);
+  }
   /* 지적도 위치 보정: 일부 지역은 브이월드 연속지적도가 실제(건물·위성사진)와 수십 m 밀려 있음(예: 대구 수성구 고모동 약 44m 북쪽).
      주변 건물(도로명주소 건물, 등록 지번 포함)과 그 지번의 지적 경계 중심을 비교해 일정하게 밀려 있으면 그만큼 옮겨 표시 */
   var SHIFTC={};
@@ -209,7 +259,7 @@ var BFGeo=(function(){
     try{var B=await vwData("LT_C_SPBD",{geomFilter:"BOX("+box+")",size:"200"}),P=await vwData("LP_PA_CBND_BUBUN",{geomFilter:"BOX("+box+")",size:"1000"});
       var byP={};P.features.forEach(function(f){byP[String((f.properties||{}).pnu)]=polys(f.geometry)});
       var kx=1/(111320*Math.cos(lat*Math.PI/180)),ky=1/110540,pairs=[];
-      B.features.forEach(function(f){var R=byP[String((f.properties||{}).bd_mgt_sn||"").slice(0,19)];if(!R||!R.length)return;var b=polys(f.geometry)[0];if(!b)return;var x=0,y=0;b.forEach(function(p){x+=p[0];y+=p[1]});pairs.push([x/b.length,y/b.length,R])});
+      B.features.forEach(function(f){var pnu=buildingPnu((f.properties||{}).bd_mgt_sn),R=pnu&&byP[pnu];if(!R||!R.length)return;var b=polys(f.geometry)[0];if(!b)return;var x=0,y=0;b.forEach(function(p){x+=p[0];y+=p[1]});pairs.push([x/b.length,y/b.length,R])});
       var n=pairs.length;
       // 건물이 자기 지번 경계 안에 가장 많이 들어가는 이동량(m)을 찾음
       function cnt(mx,my){var c=0;pairs.forEach(function(q){var pt=[q[0]-mx*kx,q[1]-my*ky];if(q[2].some(function(r){return pip(pt,r)}))c++});return c}
@@ -355,5 +405,5 @@ var BFGeo=(function(){
     var level=flags.length?"문제":(warns.length||unk.length)?"주의":"양호";
     return {level:level,flags:flags,warns:warns,unk:unk,info:info};
   }
-  return {version:"2026-10-28-r (검토)",vwData:vwData,shiftAt:shiftAt,check:check,summarize:summarize,getKey:getKey,setKey:setKey,domain:domain,pnuVariants:pnuVariants,landChar:landChar,possession:possession,searchAddr:searchAddr,parcelAt:parcelAt,landPrice:landPrice,findParcel:findParcel,parseJibun:parseJibun,parseRoad:parseRoad,multiCount:multiCount,nedQuery:nedQuery,stale:stale,isSan:isSan,jibunInfo:jibunInfo,ls:ls,lsSet:lsSet};
+  return {version:"2026-10-28-r (검토)",vwData:vwData,buildings:buildings,buildingPnu:buildingPnu,shiftAt:shiftAt,check:check,summarize:summarize,getKey:getKey,setKey:setKey,domain:domain,pnuVariants:pnuVariants,landChar:landChar,possession:possession,searchAddr:searchAddr,parcelAt:parcelAt,landPrice:landPrice,findParcel:findParcel,parseJibun:parseJibun,parseRoad:parseRoad,multiCount:multiCount,nedQuery:nedQuery,stale:stale,isSan:isSan,jibunInfo:jibunInfo,ls:ls,lsSet:lsSet};
 })();

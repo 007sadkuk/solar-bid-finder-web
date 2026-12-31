@@ -46,28 +46,70 @@ function kepco_(p) {  // 한전 분산전원 연계정보(여유용량): 지번 
     return { level: tries[i][0], rows: d.slice(0, 30).map(function (x) { return { sub: x.substNm, mtr: x.mtrNo, dl: x.dlNm, v1: +x.vol1, v2: +x.vol2, v3: +x.vol3, subPwr: +x.substPwr, mtrPwr: +x.mtrPwr, dlPwr: +x.dlPwr }; }) }; }
   return { level: null, rows: [] };
 }
-function bld_(list) {  // 건축물대장 표제부(주용도): pnu 여러 개(쉼표) → {b:{pnu:["단독주택",...]}, e:{pnu:"오류코드"}}. 성공한 결과는 6시간 캐시(같은 지번이면 같은 결과)
-  var ps = String(list || "").split(",").filter(function (x) { return /^\d{19}$/.test(x); }).slice(0, 60), key = encodeURIComponent(decodeURIComponent(DATA_KEY.trim()));
-  if (!ps.length) return { error: "pnu" };
-  var c = CacheService.getScriptCache(), out = {}, bad = {}, todo = [];
-  ps.forEach(function (p) { var v = c.get("bld2" + p); if (v !== null) out[p] = JSON.parse(v); else todo.push(p); });
-  function gb(p, alt) { var g = p.charAt(10) === "2" ? "1" : "0"; return alt ? (g === "1" ? "0" : "1") : g; }  // 산 표기가 PNU(2)·건물관리번호(1)로 달라서, 빈 답이면 반대로 한 번 더
-  function url(p, alt) { return { url: "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + key + "&sigunguCd=" + p.slice(0, 5) + "&bjdongCd=" + p.slice(5, 10) + "&platGbCd=" + gb(p, alt) + "&bun=" + p.slice(11, 15) + "&ji=" + p.slice(15, 19) + "&numOfRows=30&pageNo=1&_type=json", muteHttpExceptions: true }; }
-  function one(p, r) { var t = r.getContentText(), j = null; try { j = JSON.parse(t); } catch (x) { return "응답 " + r.getResponseCode() + " " + t.replace(/\s+/g, " ").slice(0, 120); }
-    var h = (j.response || {}).header || {}, code = String(h.resultCode == null ? "" : h.resultCode);
-    if (code && code !== "00" && code !== "0") return code + " " + (h.resultMsg || "");
-    var it = (((j.response || {}).body || {}).items || {}).item; it = !it ? [] : Array.isArray(it) ? it : [it];
-    out[p] = it.map(function (x) { return x.mainPurpsCdNm || x.etcPurps || "?"; }); if (out[p].length) c.put("bld2" + p, JSON.stringify(out[p]), 21600); return ""; }
-  for (var k = 0; k < 2 && todo.length; k++) {  // 실패한 것만 한 번 더(천천히)
+// 배포 시 이 중계 함수를 적용한 웹 앱을 먼저 재배포한다. screen.js는 v3 이전의 지번 조회 결과를 신뢰하지 않는다.
+function bld_(list) {  // 표제부 주용도. 정상 0건만 b[p] = []. 오류 또는 불완전한 결과는 e[p]에만 표시.
+  var ps = String(list || "").split(",").filter(function (p) { return /^\d{19}$/.test(p); }).slice(0, 60);
+  if (!ps.length) return { v: 3, b: {}, e: {}, error: "pnu" };
+  var key = encodeURIComponent(decodeURIComponent(DATA_KEY.trim())), cache = CacheService.getScriptCache();
+  var out = {}, bad = {}, todo = [], prefix = "bld3:", limit = 30;
+  ps.forEach(function (p, i) {
+    if (ps.indexOf(p) !== i) return;
+    if (!/^[12]$/.test(p.charAt(10))) { bad[p] = "PNU 일반·산 구분 오류"; return; }
+    var v = cache.get(prefix + p);
+    if (v !== null) out[p] = JSON.parse(v);
+    else todo.push(p);
+  });
+  // 화면에서 이미 PNU로 변환했다. 같은 번지의 일반·산은 서로 다른 토지이므로 뒤집어 재조회하지 않는다.
+  function fields(p) {
+    return { sigunguCd: p.slice(0, 5), bjdongCd: p.slice(5, 10), platGbCd: p.charAt(10) === "2" ? "1" : "0",
+      bun: p.slice(11, 15), ji: p.slice(15, 19) };
+  }
+  function request(p) {
+    var f = fields(p), query = Object.keys(f).map(function (k) { return k + "=" + f[k]; }).join("&");
+    return { url: "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + key
+      + "&" + query + "&numOfRows=" + limit + "&pageNo=1&_type=json", muteHttpExceptions: true };
+  }
+  function one(p, r) {
+    if (!r) return "응답 없음";
+    if (r.getResponseCode() !== 200) return "HTTP " + r.getResponseCode();
+    var j;
+    try { j = JSON.parse(r.getContentText()); } catch (err) { return "응답 형식 오류"; }
+    var response = j && j.response, code = response && response.header && response.header.resultCode;
+    if (String(code) !== "00" && String(code) !== "0") return "대장 조회 오류";
+    var body = response.body;
+    if (!body || !/^\d+$/.test(String(body.totalCount))) return "조회 건수 미확인";
+    var total = Number(body.totalCount), raw = body.items && body.items.item;
+    var rows = !raw ? [] : Array.isArray(raw) ? raw : [raw];
+    if (total > limit || rows.length !== total) return "표제부 일부 누락";
+    var expected = fields(p), uses = [];
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      // 숫자형으로 내려온 본번·부번은 선행 0만 무시한다. 누락·불일치 시 다른 필지의 용도를 쓰지 않는다.
+      if (!row || Object.keys(expected).some(function (k) {
+        var value = String(row[k]).trim();
+        return !/^\d+$/.test(value) || Number(value) !== Number(expected[k]);
+      })) return "표제부 지번 미확인 또는 불일치";
+      var use = typeof row.mainPurpsCdNm === "string" ? row.mainPurpsCdNm.trim() : "";
+      if (!use && typeof row.etcPurps === "string") use = row.etcPurps.trim();
+      if (!use || use === "?") return "표제부 용도 미확인";
+      uses.push(use);
+    }
+    out[p] = uses;
+    if (uses.length) cache.put(prefix + p, JSON.stringify(uses), 21600);
+    return "";
+  }
+  for (var k = 0; k < 2 && todo.length; k++) {
     if (k) Utilities.sleep(800);
-    var rs = UrlFetchApp.fetchAll(todo.map(url)), left = [];
-    rs.forEach(function (r, i) { var e = one(todo[i], r); if (e) { bad[todo[i]] = e; left.push(todo[i]); } else delete bad[todo[i]]; });
-    todo = left; }
-  var emp = ps.filter(function (p) { return out[p] && !out[p].length && !bad[p]; });
-  if (emp.length) { var save = {}; emp.forEach(function (p) { save[p] = out[p]; delete out[p]; });
-    UrlFetchApp.fetchAll(emp.map(function (p) { return url(p, true); })).forEach(function (r, i) { var p = emp[i]; one(p, r); if (!out[p] || !out[p].length) { out[p] = save[p]; delete bad[p]; } }); }
-  var en = Object.keys(bad);
-  return { b: out, e: bad, error: Object.keys(out).length ? "" : (en.length ? bad[en[0]] : "") };
+    var rs, left = [];
+    try { rs = UrlFetchApp.fetchAll(todo.map(request)); } catch (err) { rs = []; }
+    todo.forEach(function (p, i) {
+      var e = one(p, rs[i]);
+      if (e) { bad[p] = e; left.push(p); }
+      else delete bad[p];
+    });
+    todo = left;
+  }
+  return { v: 3, b: out, e: bad, error: Object.keys(out).length ? "" : bad[Object.keys(bad)[0]] };
 }
 function law_(p) {  // 법제처 자치법규 API 중계(브라우저 직접 호출이 막힐 때). OC는 브라우저가 보낸 값만 쓰고 저장·기록하지 않음
   var path = String(p.path || ""); if (!/^(lawSearch|lawService)\.do$/.test(path) || !p.oc) return json_({ error: "bad request" });
