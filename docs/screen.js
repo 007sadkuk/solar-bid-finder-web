@@ -679,13 +679,16 @@
     var SB = R.setback, rule = SB.sgg[D.sgg] || null;
     if (rule) rule = { name: rule.name, src: rule.src, road: rule.road, tiers: [{ d: rule.house, n: rule.n }] };
     else { var bk = ordKey(P).filter(function (k) { return SB.byName && SB.byName[k]; })[0]; if (bk) { var oe = ordFind(P) || {}; rule = { name: bk.split(" ")[1] || bk, src: (SB.byName[bk].s || oe.src || "시군 조례") + ", 법제처 원문 2026.12.11 조회 — 조례 수치를 법 상한(200m·5호 이상)에 맞춰 적용 [추정]", road: 0, tiers: SB.byName[bk].tiers, auto: 1 }; } }
+    if (!village) { /* 사내 기준(사용자 지시 2026.12.31): 일반 사업은 법 상한 200m 안 주택 5호 이상이면 불가 — 조례 단계와 함께 적용 */
+      if (!rule) rule = { name: "사내 기준", src: "조례 수치 미확인", road: 0, tiers: [], auto: 1 };
+      if (!rule.tiers.some(function (t) { return t.d >= SB.cap && t.n <= SB.n; })) rule.tiers = rule.tiers.concat([{ d: SB.cap, n: SB.n, inh: 1 }]); }
     var noOrd = rule && !rule.tiers.length, ordTxt = (function () { var O = window.SCREEN_ORD; if (!O) return ""; var k = ordKey(P); for (var i = 0; i < k.length; i++) if (O.N[k[i]] && O.N[k[i]].setbackOrd) return O.N[k[i]].setbackOrd; return ""; })();
     var hl = (BU ? byLot(D.houses.filter(isHome)) : byLot(D.houses)).map(function (h) { return h.d; }).sort(function (a, b) { return a - b; });
     var TI = rule && rule.tiers.length ? rule.tiers : [{ d: SB.cap, n: SB.n }], trig = TI.filter(function (t) { return hl.length >= t.n && hl[t.n - 1] < t.d; });
     var Dist = trig.length ? Math.max.apply(null, trig.map(function (t) { return t.d; })) : TI[0].d, NN = trig.length ? trig.filter(function (t) { return t.d === Dist; })[0].n : TI[0].n, d5 = noOrd ? null : hl.length >= NN ? hl[NN - 1] : null;
     if (village) d5 = null;
     V(G3, "s4", "주거지 이격거리(법 상한 · 시군 조례)", village ? "해당없음(주민참여형 예외)" : d5 === null ? "해당없음" : d5 < Dist ? (rule ? "회피" : "확인 필요(조례 미등록)") : "해당없음", null,
-      (village ? "햇빛소득마을(주민참여형 발전설비)은 재생에너지법 제27조의3제3항에 따라 이격거리 적용 제외로 판정. " : "") + (noOrd ? rule.name + " 조례에 태양광 주거 이격 조문 없음 (" + rule.src + ")" : rule ? rule.name + " 조례: " + rule.tiers.map(function (t) { return "주택 " + t.n + "호 이상 " + t.d + "m"; }).join(", ") + ", 도로 이격 없음 (" + rule.src + ")" : "이 시군 조례에서 이격 수치를 자동으로 읽지 못함 → 법 상한 " + SB.cap + "m(주택 " + SB.n + "호 이상) 안에 주택이 있는지만 표시하고 면적에서는 빼지 않음(법은 조례로 정한 경우에만 적용)" + (ordTxt ? ". 조례 조문: " + ordTxt.slice(0, 300) : "")) + ". " +
+      (village ? "햇빛소득마을(주민참여형 발전설비)은 재생에너지법 제27조의3제3항에 따라 이격거리 적용 제외로 판정. " : "") + (noOrd ? rule.name + " 조례에 태양광 주거 이격 조문 없음 (" + rule.src + ")" : rule ? rule.name + " 조례: " + rule.tiers.map(function (t) { return "주택 " + t.n + "호 이상 " + t.d + "m" + (t.inh ? "(사내 기준: 일반 사업은 200m 안 5호 이상이면 불가)" : ""); }).join(", ") + ", 도로 이격 없음 (" + rule.src + ")" : "이 시군 조례에서 이격 수치를 자동으로 읽지 못함 → 법 상한 " + SB.cap + "m(주택 " + SB.n + "호 이상) 안에 주택이 있는지만 표시하고 면적에서는 빼지 않음(법은 조례로 정한 경우에만 적용)" + (ordTxt ? ". 조례 조문: " + ordTxt.slice(0, 300) : "")) + ". " +
         (BU ? "주택" : "건물(주택 여부 미구분)") + " " + NN + "번째로 가까운 곳 " + (d5 === null ? R.houses.far + "m 밖" : d5 + "m") + (d5 !== null && d5 < Dist ? " → " + Dist + "m 안에 " + NN + "호 이상 → 일반 사업은 현 사업부지 전체 불가(주택에 가까운 필지를 빼서 경계를 다시 잡아 재검토)" : "") + ". 도로 이격은 법 개정으로 적용 안 함. '5호 이상 주거지'의 범위 산정 방식은 조례마다 달라 근사치",
       SB.law, BU ? "건축물대장 주용도" : "도로명주소 건물");
     var GR = D.grid, gbest = null;
